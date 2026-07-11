@@ -133,6 +133,42 @@ class BucketCertificationResult:
 
 
 @dataclass(frozen=True)
+class TailCertificationResult:
+    method: str
+    ev_target: str
+    certified: bool
+    complete: bool
+    cards_dealt: int
+    threshold: int
+    state_count: int
+    tail_probability: float
+    expected_ev_per_unit: float
+    conditional_ev_per_unit: float
+    lower_bound_per_unit: float
+    upper_bound_per_unit: float
+    recommended_ramp: tuple[tuple[int, int], ...] | None
+    checkpoint_path: str | None
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "method": self.method,
+            "ev_target": self.ev_target,
+            "certified": self.certified,
+            "complete": self.complete,
+            "cards_dealt": self.cards_dealt,
+            "threshold": self.threshold,
+            "state_count": self.state_count,
+            "tail_probability": self.tail_probability,
+            "expected_ev_per_unit": self.expected_ev_per_unit,
+            "conditional_ev_per_unit": self.conditional_ev_per_unit,
+            "lower_bound_per_unit": self.lower_bound_per_unit,
+            "upper_bound_per_unit": self.upper_bound_per_unit,
+            "recommended_ramp": [list(item) for item in self.recommended_ramp] if self.recommended_ramp else None,
+            "checkpoint_path": self.checkpoint_path,
+        }
+
+
+@dataclass(frozen=True)
 class BucketSearchItem:
     count_system: CountSystem
     bucket_result: BucketCertificationResult
@@ -268,6 +304,59 @@ def iter_removed_count_vectors(
             yield from extend((*prefix, count), remaining_ranks - 1, remaining_cards - count)
 
     yield from extend((), rank_count, cards_dealt)
+
+
+def iter_removed_count_vectors_for_true_count_tail(
+    config: GameConfig,
+    count_system: CountSystem,
+    cards_dealt: int,
+    threshold: int,
+) -> Iterator[tuple[int, ...]]:
+    full_rank_count = config.deck_count * 4
+    rank_count = len(RANK_LIST)
+    if cards_dealt < 0 or cards_dealt > full_rank_count * rank_count:
+        raise ValueError("cards_dealt outside shoe")
+    cards_left = config.deck_count * 48 - cards_dealt
+    decks_left = max(cards_left / 48, 0.25)
+    required_running_count = threshold * decks_left
+    tag_list = tuple(count_system.tags[rank] - count_system.tag_offset for rank in RANK_LIST)
+
+    def remaining_bound(index: int, remaining_cards: int, reverse: bool) -> float:
+        total = 0.0
+        cards_left_to_place = remaining_cards
+        for tag in sorted(tag_list[index:], reverse=reverse):
+            count = min(full_rank_count, cards_left_to_place)
+            total += count * tag
+            cards_left_to_place -= count
+            if cards_left_to_place == 0:
+                break
+        return total
+
+    def extend(
+        index: int,
+        prefix: tuple[int, ...],
+        remaining_cards: int,
+        running_count: float,
+    ) -> Iterator[tuple[int, ...]]:
+        if index == rank_count:
+            if remaining_cards == 0 and _rounded_true_count(running_count, cards_dealt, config) >= threshold:
+                yield prefix
+            return
+        remaining_ranks = rank_count - index
+        minimum_here = max(0, remaining_cards - full_rank_count * (remaining_ranks - 1))
+        maximum_here = min(full_rank_count, remaining_cards)
+        tag = tag_list[index]
+        for count in range(minimum_here, maximum_here + 1):
+            next_running_count = running_count + count * tag
+            next_remaining_cards = remaining_cards - count
+            ranks_after = remaining_ranks - 1
+            if next_remaining_cards > full_rank_count * ranks_after:
+                continue
+            if next_running_count + remaining_bound(index + 1, next_remaining_cards, True) < required_running_count:
+                continue
+            yield from extend(index + 1, (*prefix, count), next_remaining_cards, next_running_count)
+
+    yield from extend(0, (), cards_dealt, 0.0)
 
 
 def _checkpoint_key(payload: dict[str, Any]) -> str:
@@ -563,6 +652,111 @@ def certify_true_count_buckets(
         ev_target,
         complete,
         str(checkpoint) if checkpoint else None,
+    )
+
+
+def certify_true_count_tail(
+    config: GameConfig,
+    count_system: CountSystem,
+    cards_dealt: int,
+    threshold: int,
+    ev_target: CompositionEvTarget = "bounded-no-split-redouble-player",
+    checkpoint_path: str | None = None,
+    max_states: int | None = None,
+    ev_bound_per_unit: float | None = None,
+    max_seconds: float | None = None,
+    state_timeout_seconds: float | None = None,
+) -> TailCertificationResult:
+    _validate_certification_limits(
+        config,
+        (cards_dealt,),
+        max_states,
+        ev_bound_per_unit,
+        max_seconds,
+        state_timeout_seconds,
+    )
+    checkpoint = Path(checkpoint_path) if checkpoint_path else None
+    state_by_key = read_checkpoint(checkpoint) if checkpoint else {}
+    if checkpoint:
+        checkpoint.parent.mkdir(parents=True, exist_ok=True)
+    started_at = time.monotonic()
+    complete = True
+    new_state_count = 0
+    processed_states: list[CertifiedStateResult] = []
+
+    output = checkpoint.open("a") if checkpoint else None
+    try:
+        for removed_counts in iter_removed_count_vectors_for_true_count_tail(
+            config,
+            count_system,
+            cards_dealt,
+            threshold,
+        ):
+            if max_seconds is not None and time.monotonic() - started_at >= max_seconds:
+                complete = False
+                break
+            if max_states is not None and new_state_count >= max_states:
+                complete = False
+                break
+
+            key = f"{cards_dealt}:{','.join(str(count) for count in removed_counts)}"
+            cached = state_by_key.get(key)
+            if cached is not None:
+                processed_states.append(cached)
+                continue
+
+            probability = removed_count_probability(config, removed_counts)
+            rank_counts = rank_counts_after_removal(config, removed_counts)
+            state_ev = composition_ev_with_timeout(
+                config,
+                rank_counts,
+                ev_target,
+                state_timeout_seconds,
+            )
+            if state_ev is None:
+                complete = False
+                break
+            state = CertifiedStateResult(
+                cards_dealt=cards_dealt,
+                removed_counts=removed_counts,
+                probability=probability,
+                true_count=true_count_for_removed_counts(removed_counts, config, count_system),
+                bet=config.min_bet,
+                composition_ev=state_ev,
+                contribution=probability * state_ev,
+            )
+            processed_states.append(state)
+            state_by_key[state.key] = state
+            if output:
+                output.write(json.dumps(state.as_dict(), sort_keys=True) + "\n")
+                output.flush()
+            new_state_count += 1
+    finally:
+        if output:
+            output.close()
+
+    tail_probability = sum(state.probability for state in processed_states)
+    expected_ev = sum(state.probability * state.composition_ev for state in processed_states)
+    conditional_ev = expected_ev / tail_probability if tail_probability else 0.0
+    ev_bound = ev_bound_per_unit or conservative_ev_bound_per_unit(config)
+    lower_bound = conditional_ev if complete else -ev_bound
+    upper_bound = conditional_ev if complete else ev_bound
+    certified = complete and tail_probability > 0 and lower_bound > 0
+    return TailCertificationResult(
+        method="EXACT_HYPERGEOMETRIC_TRUE_COUNT_TAIL_CERTIFICATION",
+        ev_target=ev_target,
+        certified=certified,
+        complete=complete,
+        cards_dealt=cards_dealt,
+        threshold=threshold,
+        state_count=len(processed_states),
+        tail_probability=tail_probability,
+        expected_ev_per_unit=expected_ev,
+        conditional_ev_per_unit=conditional_ev,
+        lower_bound_per_unit=lower_bound,
+        upper_bound_per_unit=upper_bound,
+        recommended_ramp=((-99, 0), (threshold, config.min_bet)) if certified else None,
+        checkpoint_path=str(checkpoint) if checkpoint else None,
     )
 
 

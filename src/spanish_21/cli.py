@@ -13,6 +13,7 @@ from spanish_21.certification import (
     certification_status_from_file,
     certify_count_strategy,
     certify_true_count_buckets,
+    certify_true_count_tail,
     run_bucket_certification_job,
     search_bucket_counts_from_checkpoint,
 )
@@ -224,6 +225,11 @@ def main() -> None:
         help="Certify exact true-count EV buckets for a saved or selected count system.",
     )
     parser.add_argument(
+        "--certify-count-tail",
+        action="store_true",
+        help="Certify only states at or above a true-count threshold.",
+    )
+    parser.add_argument(
         "--search-certified-buckets",
         action="store_true",
         help="Search tag systems against an existing true-count bucket checkpoint.",
@@ -265,6 +271,8 @@ def main() -> None:
     parser.add_argument("--certify-checkpoint")
     parser.add_argument("--bucket-search-checkpoint")
     parser.add_argument("--bucket-job-checkpoint-dir")
+    parser.add_argument("--tail-cards-dealt", type=int)
+    parser.add_argument("--tail-threshold", type=int)
     parser.add_argument("--certify-max-states", type=int)
     parser.add_argument("--bucket-search-max-counts", type=int)
     parser.add_argument("--certify-max-seconds", type=float)
@@ -454,6 +462,27 @@ def main() -> None:
             state_timeout_seconds=argument.certify_state_timeout,
         )
         payload = bucket_certification.as_dict()
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        if argument.output_json:
+            Path(argument.output_json).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+        return
+
+    if argument.certify_count_tail:
+        if argument.tail_cards_dealt is None or argument.tail_threshold is None:
+            raise ValueError("--certify-count-tail requires --tail-cards-dealt and --tail-threshold")
+        tail_certification = certify_true_count_tail(
+            game_config,
+            count_system_list[0],
+            argument.tail_cards_dealt,
+            argument.tail_threshold,
+            ev_target=argument.composition_ev_target,
+            checkpoint_path=argument.certify_checkpoint,
+            max_states=argument.certify_max_states,
+            ev_bound_per_unit=argument.certify_ev_bound,
+            max_seconds=argument.certify_max_seconds,
+            state_timeout_seconds=argument.certify_state_timeout,
+        )
+        payload = tail_certification.as_dict()
         print(json.dumps(payload, indent=2, sort_keys=True))
         if argument.output_json:
             Path(argument.output_json).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")

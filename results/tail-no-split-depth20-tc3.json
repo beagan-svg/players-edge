@@ -1,0 +1,16 @@
+{
+  "cards_dealt": 20,
+  "certified": false,
+  "checkpoint_path": "results/tail-no-split-depth20-tc3.jsonl",
+  "complete": false,
+  "conditional_ev_per_unit": -0.008277402303171385,
+  "ev_target": "bounded-no-split-redouble-player",
+  "expected_ev_per_unit": -1.5292252707990174e-20,
+  "lower_bound_per_unit": -24.0,
+  "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_TAIL_CERTIFICATION",
+  "recommended_ramp": null,
+  "state_count": 5,
+  "tail_probability": 1.8474700332169594e-18,
+  "threshold": 3,
+  "upper_bound_per_unit": 24.0
+}

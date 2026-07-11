@@ -1,0 +1,16 @@
+{
+  "cards_dealt": 20,
+  "certified": false,
+  "checkpoint_path": "results/tail-standing-depth20-tc3.jsonl",
+  "complete": false,
+  "conditional_ev_per_unit": -0.21293411352094677,
+  "ev_target": "standing-grid",
+  "expected_ev_per_unit": -2.892631742983169e-14,
+  "lower_bound_per_unit": -24.0,
+  "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_TAIL_CERTIFICATION",
+  "recommended_ramp": null,
+  "state_count": 286,
+  "tail_probability": 1.358463280097491e-13,
+  "threshold": 3,
+  "upper_bound_per_unit": 24.0
+}

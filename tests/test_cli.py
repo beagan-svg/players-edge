@@ -71,6 +71,14 @@ class CliTest(unittest.TestCase):
             output = self.run_cli("--certify-count-buckets", "--certify-depths", "0")
             self.assertIn("fake-bucket-certification", output)
 
+        with patch.object(cli, "certify_true_count_tail") as tail_mock:
+            tail_mock.return_value.as_dict.return_value = {
+                "method": "fake-tail-certification",
+                "certified": True,
+            }
+            output = self.run_cli("--certify-count-tail", "--tail-cards-dealt", "4", "--tail-threshold", "2")
+            self.assertIn("fake-tail-certification", output)
+
         with patch.object(cli, "search_bucket_counts_from_checkpoint") as bucket_search_mock:
             bucket_search_mock.return_value.as_dict.return_value = {
                 "method": "fake-bucket-search",

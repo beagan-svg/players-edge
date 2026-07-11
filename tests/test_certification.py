@@ -6,8 +6,10 @@ from spanish_21.certification import (
     certification_status_from_file,
     certify_count_strategy,
     certify_true_count_buckets,
+    certify_true_count_tail,
     composition_ev_with_timeout,
     iter_removed_count_vectors,
+    iter_removed_count_vectors_for_true_count_tail,
     rank_counts_after_removal,
     removed_count_probability,
     run_bucket_certification_job,
@@ -29,6 +31,17 @@ class CertificationTest(unittest.TestCase):
         config = GameConfig(deck_count=1)
         count = CountSystem("ones", dict.fromkeys(RANK_LIST, 1))
         self.assertEqual(true_count_for_removed_counts((1, *([0] * 11)), config, count), 0)
+
+    def test_tail_vectors_match_filtered_exhaustive_vectors(self) -> None:
+        config = GameConfig(deck_count=1)
+        count = CountSystem()
+        exhaustive = {
+            vector
+            for vector in iter_removed_count_vectors(4, len(RANK_LIST), 2)
+            if true_count_for_removed_counts(vector, config, count) >= 0
+        }
+        tail = set(iter_removed_count_vectors_for_true_count_tail(config, count, 2, 0))
+        self.assertEqual(tail, exhaustive)
 
     def test_composition_timeout_wrapper_returns_value(self) -> None:
         config = GameConfig(deck_count=1)
@@ -80,6 +93,19 @@ class CertificationTest(unittest.TestCase):
         self.assertFalse(result.complete)
         self.assertFalse(result.certified)
         self.assertIsNone(result.recommended_ramp)
+
+    def test_tail_certification_returns_complete_result(self) -> None:
+        config = GameConfig(deck_count=1)
+        result = certify_true_count_tail(
+            config,
+            CountSystem(),
+            cards_dealt=0,
+            threshold=0,
+            ev_target="standing-grid",
+        )
+        self.assertTrue(result.complete)
+        self.assertEqual(result.state_count, 1)
+        self.assertEqual(result.tail_probability, 1.0)
 
     def test_bucket_search_reuses_complete_checkpoint(self) -> None:
         config = GameConfig(deck_count=1)

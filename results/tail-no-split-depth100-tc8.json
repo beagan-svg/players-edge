@@ -1,0 +1,16 @@
+{
+  "cards_dealt": 100,
+  "certified": false,
+  "checkpoint_path": "results/tail-no-split-depth100-tc8.jsonl",
+  "complete": false,
+  "conditional_ev_per_unit": 0.0018908509623651005,
+  "ev_target": "bounded-no-split-redouble-player",
+  "expected_ev_per_unit": 1.8357278815124664e-57,
+  "lower_bound_per_unit": -24.0,
+  "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_TAIL_CERTIFICATION",
+  "recommended_ramp": null,
+  "state_count": 20,
+  "tail_probability": 9.70847474523489e-55,
+  "threshold": 8,
+  "upper_bound_per_unit": 24.0
+}

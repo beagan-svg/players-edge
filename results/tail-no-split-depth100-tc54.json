@@ -1,0 +1,25 @@
+{
+  "cards_dealt": 100,
+  "certified": true,
+  "checkpoint_path": "results/tail-no-split-depth100-tc54.jsonl",
+  "complete": true,
+  "conditional_ev_per_unit": 0.03764579545974329,
+  "ev_target": "bounded-no-split-redouble-player",
+  "expected_ev_per_unit": 3.6481523971110553e-65,
+  "lower_bound_per_unit": 0.03764579545974329,
+  "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_TAIL_CERTIFICATION",
+  "recommended_ramp": [
+    [
+      -99,
+      0
+    ],
+    [
+      54,
+      5
+    ]
+  ],
+  "state_count": 49,
+  "tail_probability": 9.690730007318412e-64,
+  "threshold": 54,
+  "upper_bound_per_unit": 0.03764579545974329
+}
