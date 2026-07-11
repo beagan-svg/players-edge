@@ -1,0 +1,961 @@
+{
+  "cards_dealt": 100,
+  "highest_practical_threshold": 13,
+  "method": "EXACT_TRUE_COUNT_PROBABILITY_DISTRIBUTION",
+  "minimum_tail_probability": 0.001,
+  "practical_thresholds": [
+    -55,
+    -54,
+    -53,
+    -52,
+    -51,
+    -50,
+    -49,
+    -48,
+    -47,
+    -46,
+    -45,
+    -44,
+    -43,
+    -42,
+    -41,
+    -40,
+    -39,
+    -38,
+    -37,
+    -36,
+    -35,
+    -34,
+    -33,
+    -32,
+    -31,
+    -30,
+    -29,
+    -28,
+    -27,
+    -26,
+    -25,
+    -24,
+    -23,
+    -22,
+    -21,
+    -20,
+    -19,
+    -18,
+    -17,
+    -16,
+    -15,
+    -14,
+    -13,
+    -12,
+    -11,
+    -10,
+    -9,
+    -8,
+    -7,
+    -6,
+    -5,
+    -4,
+    -3,
+    -2,
+    -1,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+  ],
+  "probabilities_by_true_count": [
+    {
+      "probability": 7.547739914088757e-52,
+      "true_count": -55
+    },
+    {
+      "probability": 1.582561279171355e-48,
+      "true_count": -54
+    },
+    {
+      "probability": 1.1544930154841563e-45,
+      "true_count": -53
+    },
+    {
+      "probability": 4.354708713710476e-43,
+      "true_count": -52
+    },
+    {
+      "probability": 1.0086444635504833e-40,
+      "true_count": -51
+    },
+    {
+      "probability": 1.5813763826728144e-38,
+      "true_count": -50
+    },
+    {
+      "probability": 3.6939095817720082e-37,
+      "true_count": -49
+    },
+    {
+      "probability": 3.56433801602983e-35,
+      "true_count": -48
+    },
+    {
+      "probability": 2.5641753726545794e-33,
+      "true_count": -47
+    },
+    {
+      "probability": 1.4634680080113592e-31,
+      "true_count": -46
+    },
+    {
+      "probability": 6.775220094494249e-30,
+      "true_count": -45
+    },
+    {
+      "probability": 2.590724104018882e-28,
+      "true_count": -44
+    },
+    {
+      "probability": 8.306314568034002e-27,
+      "true_count": -43
+    },
+    {
+      "probability": 2.261567135743553e-25,
+      "true_count": -42
+    },
+    {
+      "probability": 5.286416988434119e-24,
+      "true_count": -41
+    },
+    {
+      "probability": 1.0709581190950166e-22,
+      "true_count": -40
+    },
+    {
+      "probability": 1.89600845910168e-21,
+      "true_count": -39
+    },
+    {
+      "probability": 2.954887524937652e-20,
+      "true_count": -38
+    },
+    {
+      "probability": 1.5353070998028907e-19,
+      "true_count": -37
+    },
+    {
+      "probability": 2.2022715302267358e-18,
+      "true_count": -36
+    },
+    {
+      "probability": 2.5173392309521957e-17,
+      "true_count": -35
+    },
+    {
+      "probability": 2.586164445487492e-16,
+      "true_count": -34
+    },
+    {
+      "probability": 2.3984731596596376e-15,
+      "true_count": -33
+    },
+    {
+      "probability": 2.0161541506711672e-14,
+      "true_count": -32
+    },
+    {
+      "probability": 1.5417518188948006e-13,
+      "true_count": -31
+    },
+    {
+      "probability": 1.0761238174776545e-12,
+      "true_count": -30
+    },
+    {
+      "probability": 6.877023920778807e-12,
+      "true_count": -29
+    },
+    {
+      "probability": 4.0350951241600246e-11,
+      "true_count": -28
+    },
+    {
+      "probability": 2.179456542360046e-10,
+      "true_count": -27
+    },
+    {
+      "probability": 1.0862286782901891e-09,
+      "true_count": -26
+    },
+    {
+      "probability": 2.475406567021747e-09,
+      "true_count": -25
+    },
+    {
+      "probability": 1.328938689831417e-08,
+      "true_count": -24
+    },
+    {
+      "probability": 5.40050733362497e-08,
+      "true_count": -23
+    },
+    {
+      "probability": 2.0398934179684525e-07,
+      "true_count": -22
+    },
+    {
+      "probability": 7.173629118230538e-07,
+      "true_count": -21
+    },
+    {
+      "probability": 2.3522847977627254e-06,
+      "true_count": -20
+    },
+    {
+      "probability": 7.202299254567465e-06,
+      "true_count": -19
+    },
+    {
+      "probability": 2.0618006165262753e-05,
+      "true_count": -18
+    },
+    {
+      "probability": 5.525056394946287e-05,
+      "true_count": -17
+    },
+    {
+      "probability": 0.00013874608415806423,
+      "true_count": -16
+    },
+    {
+      "probability": 0.00032684341555520727,
+      "true_count": -15
+    },
+    {
+      "probability": 0.0007229338366486826,
+      "true_count": -14
+    },
+    {
+      "probability": 0.0008814661997700879,
+      "true_count": -13
+    },
+    {
+      "probability": 0.0023653093637025823,
+      "true_count": -12
+    },
+    {
+      "probability": 0.004440282165114301,
+      "true_count": -11
+    },
+    {
+      "probability": 0.007848330045680247,
+      "true_count": -10
+    },
+    {
+      "probability": 0.013069130922222779,
+      "true_count": -9
+    },
+    {
+      "probability": 0.020513984836832734,
+      "true_count": -8
+    },
+    {
+      "probability": 0.030366289376860145,
+      "true_count": -7
+    },
+    {
+      "probability": 0.042408267852482126,
+      "true_count": -6
+    },
+    {
+      "probability": 0.0558959238087168,
+      "true_count": -5
+    },
+    {
+      "probability": 0.06955202255652677,
+      "true_count": -4
+    },
+    {
+      "probability": 0.08172306673222299,
+      "true_count": -3
+    },
+    {
+      "probability": 0.09069147100242039,
+      "true_count": -2
+    },
+    {
+      "probability": 0.06321417704602743,
+      "true_count": -1
+    },
+    {
+      "probability": 0.09504814689796143,
+      "true_count": 0
+    },
+    {
+      "probability": 0.09061896478898118,
+      "true_count": 1
+    },
+    {
+      "probability": 0.08161721379256845,
+      "true_count": 2
+    },
+    {
+      "probability": 0.06943921254766472,
+      "true_count": 3
+    },
+    {
+      "probability": 0.05580045229292273,
+      "true_count": 4
+    },
+    {
+      "probability": 0.04234539415294208,
+      "true_count": 5
+    },
+    {
+      "probability": 0.03033970574197644,
+      "true_count": 6
+    },
+    {
+      "probability": 0.020517735641521446,
+      "true_count": 7
+    },
+    {
+      "probability": 0.013092143007700799,
+      "true_count": 8
+    },
+    {
+      "probability": 0.007879142691447395,
+      "true_count": 9
+    },
+    {
+      "probability": 0.00447023150848151,
+      "true_count": 10
+    },
+    {
+      "probability": 0.001761073054275334,
+      "true_count": 11
+    },
+    {
+      "probability": 0.0015223267920429929,
+      "true_count": 12
+    },
+    {
+      "probability": 0.0007359079553270948,
+      "true_count": 13
+    },
+    {
+      "probability": 0.00033459067635827826,
+      "true_count": 14
+    },
+    {
+      "probability": 0.0001429635806380001,
+      "true_count": 15
+    },
+    {
+      "probability": 5.735442838097349e-05,
+      "true_count": 16
+    },
+    {
+      "probability": 2.158274265991824e-05,
+      "true_count": 17
+    },
+    {
+      "probability": 7.609725230927398e-06,
+      "true_count": 18
+    },
+    {
+      "probability": 2.510910800643845e-06,
+      "true_count": 19
+    },
+    {
+      "probability": 7.743183018500395e-07,
+      "true_count": 20
+    },
+    {
+      "probability": 2.2284536267948673e-07,
+      "true_count": 21
+    },
+    {
+      "probability": 5.975743020460293e-08,
+      "true_count": 22
+    },
+    {
+      "probability": 1.204874158797189e-08,
+      "true_count": 23
+    },
+    {
+      "probability": 5.667565664251228e-09,
+      "true_count": 24
+    },
+    {
+      "probability": 1.2474088458027497e-09,
+      "true_count": 25
+    },
+    {
+      "probability": 2.5395070368510804e-10,
+      "true_count": 26
+    },
+    {
+      "probability": 4.770207986571556e-11,
+      "true_count": 27
+    },
+    {
+      "probability": 8.24473496016374e-12,
+      "true_count": 28
+    },
+    {
+      "probability": 1.3071973258435233e-12,
+      "true_count": 29
+    },
+    {
+      "probability": 1.8947615777053482e-13,
+      "true_count": 30
+    },
+    {
+      "probability": 2.5013132531204945e-14,
+      "true_count": 31
+    },
+    {
+      "probability": 2.9945518047121326e-15,
+      "true_count": 32
+    },
+    {
+      "probability": 3.23563941637823e-16,
+      "true_count": 33
+    },
+    {
+      "probability": 3.138253096504661e-17,
+      "true_count": 34
+    },
+    {
+      "probability": 2.4042443157942557e-18,
+      "true_count": 35
+    },
+    {
+      "probability": 4.967826058458336e-19,
+      "true_count": 36
+    },
+    {
+      "probability": 3.495359306929178e-20,
+      "true_count": 37
+    },
+    {
+      "probability": 2.1467550242001e-21,
+      "true_count": 38
+    },
+    {
+      "probability": 1.1384815263237461e-22,
+      "true_count": 39
+    },
+    {
+      "probability": 5.146263709671755e-24,
+      "true_count": 40
+    },
+    {
+      "probability": 1.9518837965114722e-25,
+      "true_count": 41
+    },
+    {
+      "probability": 6.092422436859459e-27,
+      "true_count": 42
+    },
+    {
+      "probability": 1.527198948760344e-28,
+      "true_count": 43
+    },
+    {
+      "probability": 2.9791177871264488e-30,
+      "true_count": 44
+    },
+    {
+      "probability": 4.3369891737662107e-32,
+      "true_count": 45
+    },
+    {
+      "probability": 4.448330334519167e-34,
+      "true_count": 46
+    },
+    {
+      "probability": 2.8936879807024756e-36,
+      "true_count": 47
+    },
+    {
+      "probability": 7.768882969586605e-38,
+      "true_count": 48
+    },
+    {
+      "probability": 1.854144101973095e-40,
+      "true_count": 49
+    },
+    {
+      "probability": 1.7616874107576228e-43,
+      "true_count": 50
+    },
+    {
+      "probability": 4.68626876895839e-47,
+      "true_count": 51
+    },
+    {
+      "probability": 2.199981743107085e-51,
+      "true_count": 52
+    },
+    {
+      "probability": 9.391603706358814e-57,
+      "true_count": 53
+    },
+    {
+      "probability": 9.690730007318411e-64,
+      "true_count": 54
+    }
+  ],
+  "tail_probabilities": [
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -55
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -54
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -53
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -52
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -51
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -50
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -49
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -48
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -47
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -46
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -45
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -44
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -43
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -42
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -41
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -40
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -39
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -38
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -37
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -36
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -35
+    },
+    {
+      "probability": 0.9999999999999999,
+      "threshold": -34
+    },
+    {
+      "probability": 0.9999999999999997,
+      "threshold": -33
+    },
+    {
+      "probability": 0.9999999999999972,
+      "threshold": -32
+    },
+    {
+      "probability": 0.999999999999977,
+      "threshold": -31
+    },
+    {
+      "probability": 0.9999999999998228,
+      "threshold": -30
+    },
+    {
+      "probability": 0.9999999999987467,
+      "threshold": -29
+    },
+    {
+      "probability": 0.9999999999918696,
+      "threshold": -28
+    },
+    {
+      "probability": 0.9999999999515187,
+      "threshold": -27
+    },
+    {
+      "probability": 0.999999999733573,
+      "threshold": -26
+    },
+    {
+      "probability": 0.9999999986473443,
+      "threshold": -25
+    },
+    {
+      "probability": 0.9999999961719378,
+      "threshold": -24
+    },
+    {
+      "probability": 0.9999999828825509,
+      "threshold": -23
+    },
+    {
+      "probability": 0.9999999288774776,
+      "threshold": -22
+    },
+    {
+      "probability": 0.9999997248881358,
+      "threshold": -21
+    },
+    {
+      "probability": 0.999999007525224,
+      "threshold": -20
+    },
+    {
+      "probability": 0.9999966552404262,
+      "threshold": -19
+    },
+    {
+      "probability": 0.9999894529411717,
+      "threshold": -18
+    },
+    {
+      "probability": 0.9999688349350064,
+      "threshold": -17
+    },
+    {
+      "probability": 0.9999135843710569,
+      "threshold": -16
+    },
+    {
+      "probability": 0.9997748382868988,
+      "threshold": -15
+    },
+    {
+      "probability": 0.9994479948713436,
+      "threshold": -14
+    },
+    {
+      "probability": 0.9987250610346949,
+      "threshold": -13
+    },
+    {
+      "probability": 0.9978435948349248,
+      "threshold": -12
+    },
+    {
+      "probability": 0.9954782854712222,
+      "threshold": -11
+    },
+    {
+      "probability": 0.9910380033061079,
+      "threshold": -10
+    },
+    {
+      "probability": 0.9831896732604277,
+      "threshold": -9
+    },
+    {
+      "probability": 0.970120542338205,
+      "threshold": -8
+    },
+    {
+      "probability": 0.9496065575013722,
+      "threshold": -7
+    },
+    {
+      "probability": 0.9192402681245121,
+      "threshold": -6
+    },
+    {
+      "probability": 0.87683200027203,
+      "threshold": -5
+    },
+    {
+      "probability": 0.8209360764633132,
+      "threshold": -4
+    },
+    {
+      "probability": 0.7513840539067864,
+      "threshold": -3
+    },
+    {
+      "probability": 0.6696609871745635,
+      "threshold": -2
+    },
+    {
+      "probability": 0.5789695161721431,
+      "threshold": -1
+    },
+    {
+      "probability": 0.5157553391261157,
+      "threshold": 0
+    },
+    {
+      "probability": 0.4207071922281543,
+      "threshold": 1
+    },
+    {
+      "probability": 0.3300882274391731,
+      "threshold": 2
+    },
+    {
+      "probability": 0.24847101364660468,
+      "threshold": 3
+    },
+    {
+      "probability": 0.17903180109893996,
+      "threshold": 4
+    },
+    {
+      "probability": 0.12323134880601722,
+      "threshold": 5
+    },
+    {
+      "probability": 0.08088595465307513,
+      "threshold": 6
+    },
+    {
+      "probability": 0.0505462489110987,
+      "threshold": 7
+    },
+    {
+      "probability": 0.030028513269577256,
+      "threshold": 8
+    },
+    {
+      "probability": 0.016936370261876457,
+      "threshold": 9
+    },
+    {
+      "probability": 0.009057227570429063,
+      "threshold": 10
+    },
+    {
+      "probability": 0.004586996061947552,
+      "threshold": 11
+    },
+    {
+      "probability": 0.002825923007672219,
+      "threshold": 12
+    },
+    {
+      "probability": 0.0013035962156292258,
+      "threshold": 13
+    },
+    {
+      "probability": 0.000567688260302131,
+      "threshold": 14
+    },
+    {
+      "probability": 0.00023309758394385278,
+      "threshold": 15
+    },
+    {
+      "probability": 9.013400330585269e-05,
+      "threshold": 16
+    },
+    {
+      "probability": 3.27795749248792e-05,
+      "threshold": 17
+    },
+    {
+      "probability": 1.1196832264960963e-05,
+      "threshold": 18
+    },
+    {
+      "probability": 3.587107034033564e-06,
+      "threshold": 19
+    },
+    {
+      "probability": 1.0761962333897188e-06,
+      "threshold": 20
+    },
+    {
+      "probability": 3.018779315396792e-07,
+      "threshold": 21
+    },
+    {
+      "probability": 7.903256886019246e-08,
+      "threshold": 22
+    },
+    {
+      "probability": 1.9275138655589525e-08,
+      "threshold": 23
+    },
+    {
+      "probability": 7.226397067617634e-09,
+      "threshold": 24
+    },
+    {
+      "probability": 1.558831403366406e-09,
+      "threshold": 25
+    },
+    {
+      "probability": 3.1142255756365637e-10,
+      "threshold": 26
+    },
+    {
+      "probability": 5.747185387854834e-11,
+      "threshold": 27
+    },
+    {
+      "probability": 9.769774012832784e-12,
+      "threshold": 28
+    },
+    {
+      "probability": 1.5250390526690436e-12,
+      "threshold": 29
+    },
+    {
+      "probability": 2.1784172682552036e-13,
+      "threshold": 30
+    },
+    {
+      "probability": 2.8365569054985536e-14,
+      "threshold": 31
+    },
+    {
+      "probability": 3.3524365237805886e-15,
+      "threshold": 32
+    },
+    {
+      "probability": 3.578847190684561e-16,
+      "threshold": 33
+    },
+    {
+      "probability": 3.4320777430633073e-17,
+      "threshold": 34
+    },
+    {
+      "probability": 2.9382464655864683e-18,
+      "threshold": 35
+    },
+    {
+      "probability": 5.340021497922125e-19,
+      "threshold": 36
+    },
+    {
+      "probability": 3.7219543946378846e-20,
+      "threshold": 37
+    },
+    {
+      "probability": 2.265950877087065e-21,
+      "threshold": 38
+    },
+    {
+      "probability": 1.1919585288696473e-22,
+      "threshold": 39
+    },
+    {
+      "probability": 5.347700254590121e-24,
+      "threshold": 40
+    },
+    {
+      "probability": 2.0143654491836617e-25,
+      "threshold": 41
+    },
+    {
+      "probability": 6.248165267218953e-27,
+      "threshold": 42
+    },
+    {
+      "probability": 1.5574283035949435e-28,
+      "threshold": 43
+    },
+    {
+      "probability": 3.022935483459964e-30,
+      "threshold": 44
+    },
+    {
+      "probability": 4.381769633351505e-32,
+      "threshold": 45
+    },
+    {
+      "probability": 4.478045958529409e-34,
+      "threshold": 46
+    },
+    {
+      "probability": 2.9715624010241448e-36,
+      "threshold": 47
+    },
+    {
+      "probability": 7.787442032166933e-38,
+      "threshold": 48
+    },
+    {
+      "probability": 1.8559062580327295e-40,
+      "threshold": 49
+    },
+    {
+      "probability": 1.76215605963443e-43,
+      "threshold": 50
+    },
+    {
+      "probability": 4.686488768071862e-47,
+      "threshold": 51
+    },
+    {
+      "probability": 2.1999911347117604e-51,
+      "threshold": 52
+    },
+    {
+      "probability": 9.391604675431814e-57,
+      "threshold": 53
+    },
+    {
+      "probability": 9.690730007318411e-64,
+      "threshold": 54
+    }
+  ]
+}

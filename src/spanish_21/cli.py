@@ -16,6 +16,7 @@ from spanish_21.certification import (
     certify_true_count_tail,
     run_bucket_certification_job,
     search_bucket_counts_from_checkpoint,
+    true_count_tail_probability_report,
 )
 from spanish_21.certified_search import (
     certification_aware_search,
@@ -230,6 +231,11 @@ def main() -> None:
         help="Certify only states at or above a true-count threshold.",
     )
     parser.add_argument(
+        "--count-tail-probabilities",
+        action="store_true",
+        help="Report exact true-count and tail probabilities for a depth.",
+    )
+    parser.add_argument(
         "--search-certified-buckets",
         action="store_true",
         help="Search tag systems against an existing true-count bucket checkpoint.",
@@ -273,6 +279,7 @@ def main() -> None:
     parser.add_argument("--bucket-job-checkpoint-dir")
     parser.add_argument("--tail-cards-dealt", type=int)
     parser.add_argument("--tail-threshold", type=int)
+    parser.add_argument("--minimum-tail-probability", type=float, default=0.0)
     parser.add_argument("--certify-max-states", type=int)
     parser.add_argument("--bucket-search-max-counts", type=int)
     parser.add_argument("--certify-max-seconds", type=float)
@@ -481,8 +488,24 @@ def main() -> None:
             ev_bound_per_unit=argument.certify_ev_bound,
             max_seconds=argument.certify_max_seconds,
             state_timeout_seconds=argument.certify_state_timeout,
+            minimum_tail_probability=argument.minimum_tail_probability,
         )
         payload = tail_certification.as_dict()
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        if argument.output_json:
+            Path(argument.output_json).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+        return
+
+    if argument.count_tail_probabilities:
+        if argument.tail_cards_dealt is None:
+            raise ValueError("--count-tail-probabilities requires --tail-cards-dealt")
+        probability_report = true_count_tail_probability_report(
+            game_config,
+            count_system_list[0],
+            argument.tail_cards_dealt,
+            argument.minimum_tail_probability,
+        )
+        payload = probability_report.as_dict()
         print(json.dumps(payload, indent=2, sort_keys=True))
         if argument.output_json:
             Path(argument.output_json).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")

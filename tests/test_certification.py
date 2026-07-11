@@ -15,6 +15,8 @@ from spanish_21.certification import (
     run_bucket_certification_job,
     search_bucket_counts_from_checkpoint,
     true_count_for_removed_counts,
+    true_count_probability_distribution,
+    true_count_tail_probability_report,
 )
 from spanish_21.config import CountSystem, GameConfig
 from spanish_21.simulator import RANK_LIST, StrategyCandidate
@@ -42,6 +44,27 @@ class CertificationTest(unittest.TestCase):
         }
         tail = set(iter_removed_count_vectors_for_true_count_tail(config, count, 2, 0))
         self.assertEqual(tail, exhaustive)
+
+    def test_true_count_probability_distribution_matches_enumeration(self) -> None:
+        config = GameConfig(deck_count=1)
+        count = CountSystem()
+        distribution = true_count_probability_distribution(config, count, 2)
+        exhaustive_distribution: dict[int, float] = {}
+        for vector in iter_removed_count_vectors(4, len(RANK_LIST), 2):
+            true_count = true_count_for_removed_counts(vector, config, count)
+            exhaustive_distribution[true_count] = exhaustive_distribution.get(true_count, 0.0) + removed_count_probability(
+                config,
+                vector,
+            )
+        self.assertEqual(distribution.keys(), exhaustive_distribution.keys())
+        for true_count, probability in distribution.items():
+            self.assertAlmostEqual(probability, exhaustive_distribution[true_count])
+
+    def test_tail_probability_report_filters_practical_thresholds(self) -> None:
+        config = GameConfig(deck_count=1)
+        report = true_count_tail_probability_report(config, CountSystem(), 0, minimum_tail_probability=0.5)
+        self.assertEqual(report.practical_thresholds, (0,))
+        self.assertEqual(report.highest_practical_threshold, 0)
 
     def test_composition_timeout_wrapper_returns_value(self) -> None:
         config = GameConfig(deck_count=1)
@@ -102,10 +125,14 @@ class CertificationTest(unittest.TestCase):
             cards_dealt=0,
             threshold=0,
             ev_target="standing-grid",
+            minimum_tail_probability=2.0,
         )
         self.assertTrue(result.complete)
+        self.assertFalse(result.practical)
+        self.assertIsNone(result.recommended_ramp)
         self.assertEqual(result.state_count, 1)
         self.assertEqual(result.tail_probability, 1.0)
+        self.assertEqual(result.processed_tail_probability, 1.0)
 
     def test_bucket_search_reuses_complete_checkpoint(self) -> None:
         config = GameConfig(deck_count=1)

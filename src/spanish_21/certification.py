@@ -142,6 +142,9 @@ class TailCertificationResult:
     threshold: int
     state_count: int
     tail_probability: float
+    processed_tail_probability: float
+    minimum_tail_probability: float
+    practical: bool
     expected_ev_per_unit: float
     conditional_ev_per_unit: float
     lower_bound_per_unit: float
@@ -159,12 +162,43 @@ class TailCertificationResult:
             "threshold": self.threshold,
             "state_count": self.state_count,
             "tail_probability": self.tail_probability,
+            "processed_tail_probability": self.processed_tail_probability,
+            "minimum_tail_probability": self.minimum_tail_probability,
+            "practical": self.practical,
             "expected_ev_per_unit": self.expected_ev_per_unit,
             "conditional_ev_per_unit": self.conditional_ev_per_unit,
             "lower_bound_per_unit": self.lower_bound_per_unit,
             "upper_bound_per_unit": self.upper_bound_per_unit,
             "recommended_ramp": [list(item) for item in self.recommended_ramp] if self.recommended_ramp else None,
             "checkpoint_path": self.checkpoint_path,
+        }
+
+
+@dataclass(frozen=True)
+class TailProbabilityResult:
+    method: str
+    cards_dealt: int
+    probabilities_by_true_count: tuple[tuple[int, float], ...]
+    tail_probabilities: tuple[tuple[int, float], ...]
+    practical_thresholds: tuple[int, ...]
+    highest_practical_threshold: int | None
+    minimum_tail_probability: float
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "method": self.method,
+            "cards_dealt": self.cards_dealt,
+            "probabilities_by_true_count": [
+                {"true_count": true_count, "probability": probability}
+                for true_count, probability in self.probabilities_by_true_count
+            ],
+            "tail_probabilities": [
+                {"threshold": threshold, "probability": probability}
+                for threshold, probability in self.tail_probabilities
+            ],
+            "practical_thresholds": list(self.practical_thresholds),
+            "highest_practical_threshold": self.highest_practical_threshold,
+            "minimum_tail_probability": self.minimum_tail_probability,
         }
 
 
@@ -257,6 +291,74 @@ def true_count_for_removed_counts(
         for rank, removed in zip(RANK_LIST, removed_counts, strict=True)
     )
     return _rounded_true_count(running_count, sum(removed_counts), config)
+
+
+def _scaled_count_tags(count_system: CountSystem) -> tuple[int, ...]:
+    tag_sum = sum(count_system.tags.values())
+    scale = len(RANK_LIST)
+    return tuple(scale * count_system.tags[rank] - tag_sum for rank in RANK_LIST)
+
+
+def _true_count_from_scaled_running_count(scaled_running_count: int, cards_dealt: int, config: GameConfig) -> int:
+    return _rounded_true_count(scaled_running_count / len(RANK_LIST), cards_dealt, config)
+
+
+def true_count_probability_distribution(
+    config: GameConfig,
+    count_system: CountSystem,
+    cards_dealt: int,
+) -> dict[int, float]:
+    full_rank_count = config.deck_count * 4
+    if cards_dealt < 0 or cards_dealt > full_rank_count * len(RANK_LIST):
+        raise ValueError("cards_dealt outside shoe")
+    scaled_tags = _scaled_count_tags(count_system)
+    state_weights: dict[tuple[int, int], int] = {(0, 0): 1}
+    for scaled_tag in scaled_tags:
+        next_weights: dict[tuple[int, int], int] = {}
+        for (cards_used, scaled_running_count), weight in state_weights.items():
+            remaining_needed = cards_dealt - cards_used
+            for removed in range(min(full_rank_count, remaining_needed) + 1):
+                next_key = (cards_used + removed, scaled_running_count + removed * scaled_tag)
+                next_weights[next_key] = next_weights.get(next_key, 0) + weight * math.comb(full_rank_count, removed)
+        state_weights = next_weights
+
+    denominator = math.comb(config.deck_count * 48, cards_dealt)
+    probability_by_true_count: dict[int, float] = {}
+    for (cards_used, scaled_running_count), weight in state_weights.items():
+        if cards_used != cards_dealt:
+            continue
+        true_count = _true_count_from_scaled_running_count(scaled_running_count, cards_dealt, config)
+        probability_by_true_count[true_count] = probability_by_true_count.get(true_count, 0.0) + weight / denominator
+    return probability_by_true_count
+
+
+def true_count_tail_probability_report(
+    config: GameConfig,
+    count_system: CountSystem,
+    cards_dealt: int,
+    minimum_tail_probability: float,
+) -> TailProbabilityResult:
+    if minimum_tail_probability < 0:
+        raise ValueError("minimum_tail_probability cannot be negative")
+    probability_by_true_count = true_count_probability_distribution(config, count_system, cards_dealt)
+    tail_probability_list = []
+    cumulative = 0.0
+    for true_count, probability in sorted(probability_by_true_count.items(), reverse=True):
+        cumulative += probability
+        tail_probability_list.append((true_count, cumulative))
+    tail_probability_tuple = tuple(sorted(tail_probability_list))
+    practical_thresholds = tuple(
+        threshold for threshold, probability in tail_probability_tuple if probability >= minimum_tail_probability
+    )
+    return TailProbabilityResult(
+        method="EXACT_TRUE_COUNT_PROBABILITY_DISTRIBUTION",
+        cards_dealt=cards_dealt,
+        probabilities_by_true_count=tuple(sorted(probability_by_true_count.items())),
+        tail_probabilities=tail_probability_tuple,
+        practical_thresholds=practical_thresholds,
+        highest_practical_threshold=max(practical_thresholds) if practical_thresholds else None,
+        minimum_tail_probability=minimum_tail_probability,
+    )
 
 
 def rank_counts_after_removal(config: GameConfig, removed_counts: tuple[int, ...]) -> RankCounts:
@@ -666,7 +768,10 @@ def certify_true_count_tail(
     ev_bound_per_unit: float | None = None,
     max_seconds: float | None = None,
     state_timeout_seconds: float | None = None,
+    minimum_tail_probability: float = 0.0,
 ) -> TailCertificationResult:
+    if minimum_tail_probability < 0:
+        raise ValueError("minimum_tail_probability cannot be negative")
     _validate_certification_limits(
         config,
         (cards_dealt,),
@@ -735,13 +840,18 @@ def certify_true_count_tail(
         if output:
             output.close()
 
-    tail_probability = sum(state.probability for state in processed_states)
+    processed_tail_probability = sum(state.probability for state in processed_states)
+    probability_by_true_count = true_count_probability_distribution(config, count_system, cards_dealt)
+    tail_probability = sum(
+        probability for true_count, probability in probability_by_true_count.items() if true_count >= threshold
+    )
     expected_ev = sum(state.probability * state.composition_ev for state in processed_states)
-    conditional_ev = expected_ev / tail_probability if tail_probability else 0.0
+    conditional_ev = expected_ev / processed_tail_probability if processed_tail_probability else 0.0
     ev_bound = ev_bound_per_unit or conservative_ev_bound_per_unit(config)
     lower_bound = conditional_ev if complete else -ev_bound
     upper_bound = conditional_ev if complete else ev_bound
     certified = complete and tail_probability > 0 and lower_bound > 0
+    practical = certified and tail_probability >= minimum_tail_probability
     return TailCertificationResult(
         method="EXACT_HYPERGEOMETRIC_TRUE_COUNT_TAIL_CERTIFICATION",
         ev_target=ev_target,
@@ -751,11 +861,14 @@ def certify_true_count_tail(
         threshold=threshold,
         state_count=len(processed_states),
         tail_probability=tail_probability,
+        processed_tail_probability=processed_tail_probability,
+        minimum_tail_probability=minimum_tail_probability,
+        practical=practical,
         expected_ev_per_unit=expected_ev,
         conditional_ev_per_unit=conditional_ev,
         lower_bound_per_unit=lower_bound,
         upper_bound_per_unit=upper_bound,
-        recommended_ramp=((-99, 0), (threshold, config.min_bet)) if certified else None,
+        recommended_ramp=((-99, 0), (threshold, config.min_bet)) if practical else None,
         checkpoint_path=str(checkpoint) if checkpoint else None,
     )
 
