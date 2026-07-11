@@ -1,0 +1,87 @@
+# Spanish 21 Strategy Search
+
+Finite-shoe Spanish 21 simulator and staged search tools for count systems,
+betting ramps, insurance indices, and playing deviations.
+
+## Rules Modeled
+
+- Six 48-card Spanish decks, one hidden burn card
+- Dealer hits soft 17 and peeks under an ace or face card
+- Double after split, rescue, and up to three total doubles
+- Up to four split hands, including resplit aces
+- 5/6/7-card bonuses plus mixed, suited, and spaded 6-7-8 and 7-7-7 bonuses
+- Original-bets-only settlement when a no-peek dealer has blackjack
+- Three occupied seats when the counter plays; two when the counter Wongs out
+- $5 minimum, $20 maximum, 75% penetration
+
+All material rule switches are fields on `GameConfig` and exposed through the
+CLI. Set them to match the target table before interpreting search results.
+
+## Usage
+
+Run the default search:
+
+```bash
+PYTHONPATH=src python3 -m spanish_21.cli --staged \
+  --rounds 10000 --final-rounds 100000 --sessions 12 --workers 8 --finalists 12
+```
+
+Validate a saved candidate on fresh seeds:
+
+```bash
+PYTHONPATH=src python3 -m spanish_21.cli \
+  --candidate-file winner-search.json \
+  --rounds 100000 --sessions 20 --seed 9000001 \
+  --enforce-bankroll --output-json winner-validation.json
+```
+
+Run paired finite-shoe initial-action discovery:
+
+```bash
+PYTHONPATH=src python3 -m spanish_21.index_solver \
+  --candidate-file winner-search.json --candidate-rank 1 \
+  --rounds 100000 --sessions 20 --workers 8 --seed 20260701 \
+  --minimum-occurrences 500 --output-json index-discovery.json
+```
+
+## Development
+
+The runtime uses only the Python standard library. Install developer tools with:
+
+```bash
+make install
+```
+
+Useful targets:
+
+```bash
+make lint
+make typecheck
+make test
+make coverage
+make check
+```
+
+Without installing the dev extra, the deterministic test suite can still run
+directly:
+
+```bash
+PYTHONPATH=src python3 -m unittest discover -s tests
+```
+
+## Package Layout
+
+| Module | Responsibility |
+| --- | --- |
+| `spanish_21.config` | Validated game, search, and count-system configuration. |
+| `spanish_21.simulator` | Finite-shoe game engine and deterministic session simulation. |
+| `spanish_21.candidates` | Count, bet-ramp, index-sheet, and strategy candidate builders. |
+| `spanish_21.search` | Candidate scoring and staged-search orchestration. |
+| `spanish_21.index_solver` | Paired initial-action index discovery. |
+| `spanish_21.cli` | Argument parsing, mode dispatch, and JSON export. |
+
+## Notes
+
+Every candidate in a scoring pass receives common session seeds, and finalist
+passes use fresh seeds. Saved JSON results include the count-system tags needed
+to revalidate a candidate later.
