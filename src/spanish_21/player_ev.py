@@ -47,23 +47,17 @@ def peek_condition_applies(dealer_upcard: str, config: GameConfig) -> bool:
 
 
 @cache
-def exact_no_split_player_ev(
+def _exact_no_split_player_ev(
     player_cards: tuple[str, ...],
     dealer_upcard: str,
     rank_counts_after_visible_cards: RankCounts,
     config: GameConfig,
-    can_double: bool = True,
+    bet: float,
+    doubled: bool,
+    double_count: int,
     can_surrender: bool = True,
     peek_no_blackjack: bool = False,
 ) -> float:
-    """Best finite-shoe EV for hit/stand/double/surrender, excluding splits.
-
-    This proxy is intentionally narrower than the simulator's full game. It is
-    deterministic and composition-dependent, so it is suitable as the next EV
-    target for count-tag fitting while split/redouble recursion is developed.
-    To keep composition generation tractable, hit recursion is bounded and hands
-    stand once they reach ``MAX_PROXY_CARD_COUNT`` cards.
-    """
     cards = _canonical_cards(player_cards)
     total, _ = hand_value(cards)
     if (
@@ -75,7 +69,7 @@ def exact_no_split_player_ev(
             cards,
             dealer_upcard,
             rank_counts_after_visible_cards,
-            1.0,
+            bet,
             config,
             peek_no_blackjack,
         )
@@ -84,37 +78,46 @@ def exact_no_split_player_ev(
         cards,
         dealer_upcard,
         rank_counts_after_visible_cards,
-        1.0,
+        bet,
         config,
         peek_no_blackjack,
     )
-    if can_surrender and config.initial_surrender_allowed and len(cards) == 2:
-        best = max(best, -0.5)
+    if can_surrender:
+        best = max(best, -(bet / 2))
 
-    hit_ev = 0.0
-    for rank, probability in draw_probabilities(rank_counts_after_visible_cards):
-        next_counts = remove_rank(rank_counts_after_visible_cards, rank)
-        hit_ev += probability * exact_no_split_player_ev(
-            _canonical_cards((*cards, rank)),
-            dealer_upcard,
-            next_counts,
-            config,
-            False,
-            False,
-            peek_no_blackjack,
-        )
-    best = max(best, hit_ev)
-
-    if can_double and len(cards) == 2:
-        double_ev = 0.0
+    if not doubled:
+        hit_ev = 0.0
         for rank, probability in draw_probabilities(rank_counts_after_visible_cards):
             next_counts = remove_rank(rank_counts_after_visible_cards, rank)
-            double_ev += probability * exact_stand_ev(
+            hit_ev += probability * _exact_no_split_player_ev(
                 _canonical_cards((*cards, rank)),
                 dealer_upcard,
                 next_counts,
-                2.0,
                 config,
+                bet,
+                False,
+                double_count,
+                False,
+                peek_no_blackjack,
+            )
+        best = max(best, hit_ev)
+
+    may_double = double_count < config.max_double_count and (
+        not doubled or config.redouble_allowed
+    )
+    if may_double:
+        double_ev = 0.0
+        for rank, probability in draw_probabilities(rank_counts_after_visible_cards):
+            next_counts = remove_rank(rank_counts_after_visible_cards, rank)
+            double_ev += probability * _exact_no_split_player_ev(
+                _canonical_cards((*cards, rank)),
+                dealer_upcard,
+                next_counts,
+                config,
+                bet * 2,
+                True,
+                double_count + 1,
+                config.double_down_rescue,
                 peek_no_blackjack,
             )
         best = max(best, double_ev)
@@ -122,8 +125,42 @@ def exact_no_split_player_ev(
     return best
 
 
+def exact_no_split_player_ev(
+    player_cards: tuple[str, ...],
+    dealer_upcard: str,
+    rank_counts_after_visible_cards: RankCounts,
+    config: GameConfig,
+    can_double: bool = True,
+    can_surrender: bool = True,
+    peek_no_blackjack: bool = False,
+) -> float:
+    """Best finite-shoe EV for hit/stand/double/redouble/rescue, excluding splits.
+
+    This target includes redouble and double-down rescue when configured. It
+    still excludes splits; split support must be added as a sequential multi-hand
+    solver, not as an independent-hand approximation. To keep composition
+    generation tractable, hit recursion is bounded and hands stand once they
+    reach ``MAX_PROXY_CARD_COUNT`` cards.
+    """
+    if can_double:
+        double_count = 0
+    else:
+        double_count = config.max_double_count
+    return _exact_no_split_player_ev(
+        player_cards,
+        dealer_upcard,
+        rank_counts_after_visible_cards,
+        config,
+        1.0,
+        False,
+        double_count,
+        can_surrender and config.initial_surrender_allowed and len(player_cards) == 2,
+        peek_no_blackjack,
+    )
+
+
 def exact_no_split_player_grid_ev(config: GameConfig, rank_counts: RankCounts) -> float:
-    """Average bounded no-split player EV over stable two-card/upcard states."""
+    """Average bounded no-split/redouble player EV over stable two-card/upcard states."""
     ev_list = []
     for player_cards in (*SOFT_PLAYER_HANDS, *(hand for hands in HARD_PLAYER_HANDS_BY_TOTAL.values() for hand in hands)):
         for dealer_upcard in RANK_LIST:

@@ -54,7 +54,7 @@ class TagOptimizerTest(unittest.TestCase):
             config,
             3,
             11,
-            "bounded-no-split-player",
+            "bounded-no-split-redouble-player",
         )
         score = score_tag_vector_on_compositions(tuple([1] + [0] * 11), targets, config)
         self.assertIsInstance(score.ev_captured, float)

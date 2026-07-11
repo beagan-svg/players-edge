@@ -12,7 +12,7 @@ from spanish_21.exact import RankCounts, fresh_rank_counts, remove_rank, total_c
 from spanish_21.player_ev import exact_no_split_player_grid_ev
 from spanish_21.simulator import RANK_LIST
 
-CompositionEvTarget = Literal["standing-grid", "bounded-no-split-player"]
+CompositionEvTarget = Literal["standing-grid", "bounded-no-split-redouble-player"]
 
 
 @dataclass(frozen=True)
@@ -41,7 +41,7 @@ class CompositionTarget:
 def composition_ev(config: GameConfig, rank_counts: RankCounts, ev_target: CompositionEvTarget) -> float:
     if ev_target == "standing-grid":
         return exact_standing_grid_ev(config, rank_counts)
-    if ev_target == "bounded-no-split-player":
+    if ev_target == "bounded-no-split-redouble-player":
         return exact_no_split_player_grid_ev(config, rank_counts)
     raise ValueError(f"unknown composition EV target: {ev_target}")
 

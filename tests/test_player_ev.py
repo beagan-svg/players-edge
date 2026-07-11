@@ -27,6 +27,16 @@ class PlayerEvTargetTest(unittest.TestCase):
             exact_no_split_player_grid_ev(config, counts),
         )
 
+    def test_double_limits_are_respected(self) -> None:
+        config = GameConfig(deck_count=1)
+        limited = GameConfig(deck_count=1, redouble_allowed=False, max_double_count=1)
+        counts = fresh_rank_counts(1)
+        for rank in ("6", "5", "6"):
+            counts = remove_rank(counts, rank)
+        allowed_value = exact_no_split_player_ev(("6", "5"), "6", counts, config)
+        limited_value = exact_no_split_player_ev(("6", "5"), "6", counts, limited)
+        self.assertGreaterEqual(allowed_value, limited_value)
+
 
 if __name__ == "__main__":
     unittest.main()

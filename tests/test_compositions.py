@@ -40,7 +40,7 @@ class CompositionTargetTest(unittest.TestCase):
         config = GameConfig(deck_count=1)
         counts = composition_after_dealing(config, ("A", "2", "K"))
         standing = composition_ev(config, counts, "standing-grid")
-        player = composition_ev(config, counts, "bounded-no-split-player")
+        player = composition_ev(config, counts, "bounded-no-split-redouble-player")
         self.assertNotEqual(standing, player)
 
 
