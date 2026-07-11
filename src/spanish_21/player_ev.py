@@ -366,11 +366,13 @@ def exact_split_aware_player_ev(
     return max(play_value, split_value)
 
 
+@cache
 def exact_no_split_player_grid_ev(config: GameConfig, rank_counts: RankCounts) -> float:
     """Average bounded no-split/redouble player EV over stable two-card/upcard states."""
     return _player_grid_ev(config, rank_counts, split_aware=False)
 
 
+@cache
 def exact_split_aware_player_grid_ev(config: GameConfig, rank_counts: RankCounts) -> float:
     """Average bounded split/redouble player EV over stable two-card/upcard states."""
     return _player_grid_ev(config, rank_counts, split_aware=True)

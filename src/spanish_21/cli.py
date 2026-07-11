@@ -10,6 +10,7 @@ from pathlib import Path
 
 from spanish_21.candidates import bet_only_candidate_list, broad_index_candidate_list, fallback_count_system_list
 from spanish_21.certification import certification_status_from_file, certify_count_strategy
+from spanish_21.certified_search import certification_aware_search, certified_search_status, write_beginner_report
 from spanish_21.config import (
     ACE_HEAVY_COUNT_TAGS,
     ACE_NEUTRAL_COUNT_TAGS,
@@ -21,6 +22,7 @@ from spanish_21.config import (
     SearchConfig,
 )
 from spanish_21.derivation import derive_count_from_exact_standing_eor
+from spanish_21.reporting import write_strategy_evidence_report
 from spanish_21.search import (
     search_strategies,
     staged_comprehensive_index_sweep,
@@ -206,6 +208,19 @@ def main() -> None:
     )
     parser.add_argument("--certification-status", help="Summarize a saved certification JSON file and exit.")
     parser.add_argument(
+        "--certified-search",
+        action="store_true",
+        help="Search counts and betting ramps by certification lower bound.",
+    )
+    parser.add_argument("--certified-search-status", help="Summarize a saved certified-search JSON file and exit.")
+    parser.add_argument("--certified-count-limit", type=int, default=25)
+    parser.add_argument("--certified-checkpoint-dir")
+    parser.add_argument("--certified-min-expected-bet", type=float, default=1.0)
+    parser.add_argument("--report-md")
+    parser.add_argument("--evidence-report", action="store_true")
+    parser.add_argument("--validated-count-file")
+    parser.add_argument("--certification-file")
+    parser.add_argument(
         "--certify-depths",
         default="0,1,2",
         help="Comma-separated cards-dealt depths for --certify-count.",
@@ -287,6 +302,43 @@ def main() -> None:
     if argument.certification_status:
         payload = certification_status_from_file(argument.certification_status)
         print(json.dumps(payload, indent=2, sort_keys=True))
+        return
+
+    if argument.evidence_report:
+        if not argument.validated_count_file or not argument.certification_file or not argument.report_md:
+            raise ValueError("--evidence-report requires --validated-count-file, --certification-file, and --report-md")
+        write_strategy_evidence_report(
+            argument.validated_count_file,
+            argument.certification_file,
+            argument.report_md,
+        )
+        print(f"wrote_report={argument.report_md}")
+        return
+
+    if argument.certified_search_status:
+        payload = certified_search_status(argument.certified_search_status)
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        return
+
+    if argument.certified_search:
+        depths = tuple(int(item.strip()) for item in argument.certify_depths.split(",") if item.strip())
+        result = certification_aware_search(
+            game_config,
+            depths,
+            ev_target=argument.composition_ev_target,
+            count_limit=argument.certified_count_limit,
+            finalist_count=argument.finalists,
+            checkpoint_dir=argument.certified_checkpoint_dir,
+            max_states=argument.certify_max_states,
+            ev_bound_per_unit=argument.certify_ev_bound,
+            minimum_expected_bet=argument.certified_min_expected_bet,
+        )
+        payload = result.as_dict()
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        if argument.output_json:
+            Path(argument.output_json).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+        if argument.report_md:
+            write_beginner_report(result, argument.report_md)
         return
 
     if argument.certify_count:
@@ -442,9 +494,9 @@ def main() -> None:
             print(f"final_bankroll_p50={score.final_bankroll_percentile(50):.2f}")
             print(f"final_bankroll_p95={score.final_bankroll_percentile(95):.2f}")
         validation_output_list = [score_to_dict(score) for score in validation_score_list]
-        for result in validation_output_list:
-            result["count_system"] = candidate_count_system.name
-            result["tags"] = candidate_count_system.tags
+        for validation_payload in validation_output_list:
+            validation_payload["count_system"] = candidate_count_system.name
+            validation_payload["tags"] = candidate_count_system.tags
         if argument.compare_spread_only or argument.compare_index_components:
             for result_index in range(1, len(validation_score_list)):
                 index_delta = paired_delta_summary(validation_score_list[result_index], validation_score_list[0])

@@ -42,6 +42,35 @@ class CliTest(unittest.TestCase):
         with patch.object(cli, "staged_joint_count_search", return_value=count_result):
             self.assertIn("average_profit", self.run_cli("--staged-joint-count-sweep"))
 
+    def test_certified_search_dispatch_modes(self) -> None:
+        fake_result = {
+            "method": "fake-certified-search",
+            "best": {"count_system": {"name": "fake"}, "certification": {"lower_bound": 1.0}},
+            "finalists": [],
+        }
+        with patch.object(cli, "certification_aware_search") as search_mock, \
+                patch.object(cli, "write_beginner_report") as report_mock:
+            search_mock.return_value.as_dict.return_value = fake_result
+            output = self.run_cli("--certified-search", "--report-md", "unused.md")
+            self.assertIn("fake-certified-search", output)
+            report_mock.assert_called_once()
+
+        with patch.object(cli, "certified_search_status", return_value={"certified": False}):
+            self.assertIn("certified", self.run_cli("--certified-search-status", "unused.json"))
+
+        with patch.object(cli, "write_strategy_evidence_report") as report_mock:
+            output = self.run_cli(
+                "--evidence-report",
+                "--validated-count-file",
+                "validated.json",
+                "--certification-file",
+                "certification.json",
+                "--report-md",
+                "report.md",
+            )
+            self.assertIn("wrote_report=report.md", output)
+            report_mock.assert_called_once()
+
     def test_optimize_tags_output_mode(self) -> None:
         score = TagCandidateScore(
             tags=dict.fromkeys("A23456789JQK", 0),
