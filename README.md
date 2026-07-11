@@ -98,6 +98,10 @@ return conservative lower and upper bounds over unprocessed state probability;
 override the default wide bound with `--certify-ev-bound` only when the selected
 EV target has a separately justified tighter absolute bound.
 
+For deeper runs, use `--certify-state-timeout` so a single expensive composition
+cannot hold the whole job indefinitely. Timed-out states remain unprocessed and
+are covered by the conservative lower and upper bounds.
+
 ## Development
 
 The runtime uses only the Python standard library. Install developer tools with:

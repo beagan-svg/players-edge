@@ -1,0 +1,205 @@
+{
+  "best": {
+    "candidate": {
+      "bet_by_true_count": [
+        [
+          -99,
+          0
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          20
+        ]
+      ],
+      "index_by_key": {},
+      "insurance_true_count": null,
+      "name": "probe-wong"
+    },
+    "certification": {
+      "certified": false,
+      "checkpoint_path": "results/timeboxed-standing-checkpoints/stage-1/starting-count-probe-wong.jsonl",
+      "complete": false,
+      "depth_results": [
+        {
+          "cards_dealt": 8,
+          "complete": false,
+          "expected_bet": 0.0,
+          "expected_profit": 0.0,
+          "lower_bound": -479.9999966837631,
+          "processed_probability": 6.908826941350774e-09,
+          "remaining_probability": 0.999999993091173,
+          "state_count": 2,
+          "upper_bound": 479.9999966837631
+        }
+      ],
+      "ev_bound_per_unit": 24.0,
+      "ev_target": "standing-grid",
+      "expected_bet": 0.0,
+      "expected_profit": 0.0,
+      "lower_bound": -479.9999966837631,
+      "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION",
+      "upper_bound": 479.9999966837631
+    },
+    "count_system": {
+      "name": "starting-count",
+      "tags": {
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 1,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "A": -2,
+        "J": -1,
+        "K": -1,
+        "Q": -1
+      }
+    }
+  },
+  "method": "STAGED_CERTIFICATION_AWARE_COUNT_AND_RAMP_SEARCH",
+  "stages": [
+    {
+      "best": {
+        "candidate": {
+          "bet_by_true_count": [
+            [
+              -99,
+              0
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              20
+            ]
+          ],
+          "index_by_key": {},
+          "insurance_true_count": null,
+          "name": "probe-wong"
+        },
+        "certification": {
+          "certified": false,
+          "checkpoint_path": "results/timeboxed-standing-checkpoints/stage-1/starting-count-probe-wong.jsonl",
+          "complete": false,
+          "depth_results": [
+            {
+              "cards_dealt": 8,
+              "complete": false,
+              "expected_bet": 0.0,
+              "expected_profit": 0.0,
+              "lower_bound": -479.9999966837631,
+              "processed_probability": 6.908826941350774e-09,
+              "remaining_probability": 0.999999993091173,
+              "state_count": 2,
+              "upper_bound": 479.9999966837631
+            }
+          ],
+          "ev_bound_per_unit": 24.0,
+          "ev_target": "standing-grid",
+          "expected_bet": 0.0,
+          "expected_profit": 0.0,
+          "lower_bound": -479.9999966837631,
+          "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION",
+          "upper_bound": 479.9999966837631
+        },
+        "count_system": {
+          "name": "starting-count",
+          "tags": {
+            "2": 1,
+            "3": 1,
+            "4": 1,
+            "5": 1,
+            "6": 1,
+            "7": 0,
+            "8": 0,
+            "9": 0,
+            "A": -2,
+            "J": -1,
+            "K": -1,
+            "Q": -1
+          }
+        }
+      },
+      "depths": [
+        8
+      ],
+      "eligible_count": 4,
+      "ev_target": "standing-grid",
+      "evaluated_count": 4,
+      "finalists": [
+        {
+          "candidate": {
+            "bet_by_true_count": [
+              [
+                -99,
+                0
+              ],
+              [
+                1,
+                5
+              ],
+              [
+                2,
+                20
+              ]
+            ],
+            "index_by_key": {},
+            "insurance_true_count": null,
+            "name": "probe-wong"
+          },
+          "certification": {
+            "certified": false,
+            "checkpoint_path": "results/timeboxed-standing-checkpoints/stage-1/starting-count-probe-wong.jsonl",
+            "complete": false,
+            "depth_results": [
+              {
+                "cards_dealt": 8,
+                "complete": false,
+                "expected_bet": 0.0,
+                "expected_profit": 0.0,
+                "lower_bound": -479.9999966837631,
+                "processed_probability": 6.908826941350774e-09,
+                "remaining_probability": 0.999999993091173,
+                "state_count": 2,
+                "upper_bound": 479.9999966837631
+              }
+            ],
+            "ev_bound_per_unit": 24.0,
+            "ev_target": "standing-grid",
+            "expected_bet": 0.0,
+            "expected_profit": 0.0,
+            "lower_bound": -479.9999966837631,
+            "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION",
+            "upper_bound": 479.9999966837631
+          },
+          "count_system": {
+            "name": "starting-count",
+            "tags": {
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 0,
+              "8": 0,
+              "9": 0,
+              "A": -2,
+              "J": -1,
+              "K": -1,
+              "Q": -1
+            }
+          }
+        }
+      ],
+      "method": "CERTIFICATION_AWARE_COUNT_AND_RAMP_SEARCH"
+    }
+  ]
+}

@@ -132,6 +132,8 @@ def certification_aware_search(
     minimum_expected_bet: float = 1.0,
     count_system_list: tuple[CountSystem, ...] | None = None,
     candidate_list: tuple[StrategyCandidate, ...] | None = None,
+    max_seconds: float | None = None,
+    state_timeout_seconds: float | None = None,
 ) -> CertifiedSearchResult:
     if count_limit < 1 or finalist_count < 1:
         raise ValueError("count_limit and finalist_count must be positive")
@@ -158,6 +160,8 @@ def certification_aware_search(
                 checkpoint_path=_checkpoint_path(checkpoint_directory, count_system, candidate),
                 max_states=max_states,
                 ev_bound_per_unit=ev_bound_per_unit,
+                max_seconds=max_seconds,
+                state_timeout_seconds=state_timeout_seconds,
             )
             item = CertifiedSearchItem(count_system, candidate, certification)
             evaluated_count += 1
@@ -192,6 +196,8 @@ def staged_certification_aware_search(
     max_states: int | None = None,
     ev_bound_per_unit: float | None = None,
     minimum_expected_bet: float = 1.0,
+    max_seconds: float | None = None,
+    state_timeout_seconds: float | None = None,
 ) -> StagedCertifiedSearchResult:
     if not depth_stages:
         raise ValueError("at least one depth stage is required")
@@ -213,6 +219,8 @@ def staged_certification_aware_search(
             minimum_expected_bet=minimum_expected_bet,
             count_system_list=promoted_counts,
             candidate_list=promoted_candidates,
+            max_seconds=max_seconds,
+            state_timeout_seconds=state_timeout_seconds,
         )
         stage_results.append(result)
         promoted_counts = _unique_counts(result.finalists)

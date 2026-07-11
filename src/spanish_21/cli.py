@@ -243,6 +243,8 @@ def main() -> None:
     )
     parser.add_argument("--certify-checkpoint")
     parser.add_argument("--certify-max-states", type=int)
+    parser.add_argument("--certify-max-seconds", type=float)
+    parser.add_argument("--certify-state-timeout", type=float)
     parser.add_argument(
         "--certify-ev-bound",
         type=float,
@@ -353,6 +355,8 @@ def main() -> None:
             max_states=argument.certify_max_states,
             ev_bound_per_unit=argument.certify_ev_bound,
             minimum_expected_bet=argument.certified_min_expected_bet,
+            max_seconds=argument.certify_max_seconds,
+            state_timeout_seconds=argument.certify_state_timeout,
         )
         payload = staged_result.as_dict()
         print(json.dumps(payload, indent=2, sort_keys=True))
@@ -372,6 +376,8 @@ def main() -> None:
             max_states=argument.certify_max_states,
             ev_bound_per_unit=argument.certify_ev_bound,
             minimum_expected_bet=argument.certified_min_expected_bet,
+            max_seconds=argument.certify_max_seconds,
+            state_timeout_seconds=argument.certify_state_timeout,
         )
         payload = search_result.as_dict()
         print(json.dumps(payload, indent=2, sort_keys=True))
@@ -400,6 +406,8 @@ def main() -> None:
             checkpoint_path=argument.certify_checkpoint,
             max_states=argument.certify_max_states,
             ev_bound_per_unit=argument.certify_ev_bound,
+            max_seconds=argument.certify_max_seconds,
+            state_timeout_seconds=argument.certify_state_timeout,
         )
         payload = certification.as_dict()
         print(json.dumps(payload, indent=2, sort_keys=True))

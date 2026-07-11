@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 import math
+import time
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass
+from multiprocessing import Process, Queue
 from pathlib import Path
 from typing import Any
 
@@ -212,6 +214,35 @@ def certification_status_from_file(path: str) -> dict[str, object]:
     }
 
 
+def _composition_ev_worker(queue: Queue, config: GameConfig, rank_counts: RankCounts, ev_target: CompositionEvTarget) -> None:
+    try:
+        queue.put(("ok", composition_ev(config, rank_counts, ev_target)))
+    except Exception as error:  # pragma: no cover - exercised through parent error path
+        queue.put(("error", repr(error)))
+
+
+def composition_ev_with_timeout(
+    config: GameConfig,
+    rank_counts: RankCounts,
+    ev_target: CompositionEvTarget,
+    timeout_seconds: float | None,
+) -> float | None:
+    if timeout_seconds is None:
+        return composition_ev(config, rank_counts, ev_target)
+    queue: Queue = Queue()
+    process = Process(target=_composition_ev_worker, args=(queue, config, rank_counts, ev_target))
+    process.start()
+    process.join(timeout_seconds)
+    if process.is_alive():
+        process.terminate()
+        process.join()
+        return None
+    status, payload = queue.get()
+    if status == "error":
+        raise RuntimeError(payload)
+    return float(payload)
+
+
 def certify_count_strategy(
     config: GameConfig,
     count_system: CountSystem,
@@ -221,6 +252,8 @@ def certify_count_strategy(
     checkpoint_path: str | None = None,
     max_states: int | None = None,
     ev_bound_per_unit: float | None = None,
+    max_seconds: float | None = None,
+    state_timeout_seconds: float | None = None,
 ) -> CertificationResult:
     """Compute exact composition-weighted EV for configured depth slices.
 
@@ -237,11 +270,16 @@ def certify_count_strategy(
         raise ValueError("max_states must be positive")
     if ev_bound_per_unit is not None and ev_bound_per_unit <= 0:
         raise ValueError("ev_bound_per_unit must be positive")
+    if max_seconds is not None and max_seconds <= 0:
+        raise ValueError("max_seconds must be positive")
+    if state_timeout_seconds is not None and state_timeout_seconds <= 0:
+        raise ValueError("state_timeout_seconds must be positive")
 
     checkpoint = Path(checkpoint_path) if checkpoint_path else None
     state_by_key = read_checkpoint(checkpoint) if checkpoint else {}
     if checkpoint:
         checkpoint.parent.mkdir(parents=True, exist_ok=True)
+    started_at = time.monotonic()
 
     depth_results: list[CertifiedDepthResult] = []
     total_expected_profit = 0.0
@@ -254,42 +292,62 @@ def certify_count_strategy(
     for depth in depths:
         processed_states: list[CertifiedStateResult] = []
         depth_complete = True
-        append_rows: list[str] = []
         new_state_count = 0
 
-        for removed_counts in iter_removed_count_vectors(config.deck_count * 4, len(RANK_LIST), depth):
-            key = f"{depth}:{','.join(str(count) for count in removed_counts)}"
-            cached = state_by_key.get(key)
-            if cached is not None:
-                processed_states.append(cached)
-                continue
-            if max_states is not None and new_state_count >= max_states:
-                depth_complete = False
-                break
+        output = checkpoint.open("a") if checkpoint else None
+        try:
+            for removed_counts in iter_removed_count_vectors(config.deck_count * 4, len(RANK_LIST), depth):
+                if max_seconds is not None and time.monotonic() - started_at >= max_seconds:
+                    depth_complete = False
+                    break
+                key = f"{depth}:{','.join(str(count) for count in removed_counts)}"
+                cached = state_by_key.get(key)
+                if cached is not None:
+                    processed_states.append(cached)
+                    continue
+                if max_states is not None and new_state_count >= max_states:
+                    depth_complete = False
+                    break
 
-            probability = removed_count_probability(config, removed_counts)
-            rank_counts = rank_counts_after_removal(config, removed_counts)
-            state_true_count = true_count_for_removed_counts(removed_counts, config, count_system)
-            bet = bet_for_count(candidate, state_true_count, config)
-            state_ev = composition_ev(config, rank_counts, ev_target)
-            state = CertifiedStateResult(
-                cards_dealt=depth,
-                removed_counts=removed_counts,
-                probability=probability,
-                true_count=state_true_count,
-                bet=bet,
-                composition_ev=state_ev,
-                contribution=probability * bet * state_ev,
-            )
-            processed_states.append(state)
-            state_by_key[state.key] = state
-            append_rows.append(json.dumps(state.as_dict(), sort_keys=True))
-            new_state_count += 1
+                probability = removed_count_probability(config, removed_counts)
+                rank_counts = rank_counts_after_removal(config, removed_counts)
+                state_true_count = true_count_for_removed_counts(removed_counts, config, count_system)
+                bet = bet_for_count(candidate, state_true_count, config)
+                state_ev = composition_ev_with_timeout(
+                    config,
+                    rank_counts,
+                    ev_target,
+                    state_timeout_seconds,
+                )
+                if state_ev is None:
+                    depth_complete = False
+                    break
+                state = CertifiedStateResult(
+                    cards_dealt=depth,
+                    removed_counts=removed_counts,
+                    probability=probability,
+                    true_count=state_true_count,
+                    bet=bet,
+                    composition_ev=state_ev,
+                    contribution=probability * bet * state_ev,
+                )
+                processed_states.append(state)
+                state_by_key[state.key] = state
+                if output:
+                    output.write(json.dumps(state.as_dict(), sort_keys=True) + "\n")
+                    output.flush()
+                new_state_count += 1
+        finally:
+            if output:
+                output.close()
 
-        if checkpoint and append_rows:
-            with checkpoint.open("a") as output:
-                for row in append_rows:
-                    output.write(row + "\n")
+        if max_seconds is not None and time.monotonic() - started_at >= max_seconds:
+            depth_complete = False
+            # Do not start later depths after the time budget is spent.
+            # They will be represented by no processed states in this run.
+            remaining_depths = depths[len(depth_results) + 1:]
+        else:
+            remaining_depths = ()
 
         processed_probability = sum(state.probability for state in processed_states)
         expected_profit = sum(state.contribution for state in processed_states)
@@ -317,6 +375,28 @@ def certify_count_strategy(
                 remaining_probability=remaining_probability,
             )
         )
+
+        for skipped_depth in remaining_depths:
+            complete = False
+            lower_bound = -(config.max_bet * ev_bound)
+            upper_bound = config.max_bet * ev_bound
+            total_lower_bound += lower_bound / len(depths)
+            total_upper_bound += upper_bound / len(depths)
+            depth_results.append(
+                CertifiedDepthResult(
+                    cards_dealt=skipped_depth,
+                    complete=False,
+                    state_count=0,
+                    processed_probability=0.0,
+                    expected_profit=0.0,
+                    expected_bet=0.0,
+                    lower_bound=lower_bound,
+                    upper_bound=upper_bound,
+                    remaining_probability=1.0,
+                )
+            )
+        if remaining_depths:
+            break
 
     return CertificationResult(
         method="EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION",

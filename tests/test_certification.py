@@ -5,7 +5,9 @@ from pathlib import Path
 from spanish_21.certification import (
     certification_status_from_file,
     certify_count_strategy,
+    composition_ev_with_timeout,
     iter_removed_count_vectors,
+    rank_counts_after_removal,
     removed_count_probability,
     true_count_for_removed_counts,
 )
@@ -24,6 +26,16 @@ class CertificationTest(unittest.TestCase):
         config = GameConfig(deck_count=1)
         count = CountSystem("ones", dict.fromkeys(RANK_LIST, 1))
         self.assertEqual(true_count_for_removed_counts((1, *([0] * 11)), config, count), 0)
+
+    def test_composition_timeout_wrapper_returns_value(self) -> None:
+        config = GameConfig(deck_count=1)
+        value = composition_ev_with_timeout(
+            config,
+            rank_counts_after_removal(config, tuple([0] * len(RANK_LIST))),
+            "standing-grid",
+            5,
+        )
+        self.assertIsInstance(value, float)
 
     def test_complete_certification_reports_exact_bound(self) -> None:
         config = GameConfig(deck_count=1)
@@ -70,6 +82,9 @@ class CertificationTest(unittest.TestCase):
                 max_states=2,
             )
             self.assertGreater(resumed.depth_results[0].state_count, result.depth_results[0].state_count)
+
+        with self.assertRaises(ValueError):
+            certify_count_strategy(config, CountSystem(), candidate, depths=(2,), state_timeout_seconds=0)
 
     def test_status_summary_reads_saved_certification(self) -> None:
         config = GameConfig(deck_count=1)

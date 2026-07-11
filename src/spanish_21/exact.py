@@ -15,6 +15,7 @@ from spanish_21.config import GameConfig
 from spanish_21.simulator import (
     DEALER_BLACKJACK,
     RANK_LIST,
+    VALUE_BY_RANK,
     hand_value,
     is_blackjack,
     is_rank_bonus_21,
@@ -69,24 +70,30 @@ def dealer_should_hit_exact(card_tuple: tuple[str, ...], config: GameConfig) -> 
 
 
 @cache
-def _dealer_tail_exact(
-    card_tuple: tuple[str, ...],
+def _dealer_tail_by_value(
+    total: int,
+    soft_ace_count: int,
     rank_counts: RankCounts,
     dealer_hits_soft_17: bool,
 ) -> OutcomeDistribution:
     config = GameConfig(dealer_hits_soft_17=dealer_hits_soft_17)
-    total, _ = hand_value(card_tuple)
     if total > 21:
         return ((22, 1.0),)
-    if not dealer_should_hit_exact(card_tuple, config) or total_cards(rank_counts) == 0:
+    is_soft = soft_ace_count > 0
+    if not (total < 17 or (total == 17 and is_soft and config.dealer_hits_soft_17)) or total_cards(rank_counts) == 0:
         return ((total, 1.0),)
 
     outcome_by_total: dict[int, float] = {}
     for rank, probability in draw_probabilities(rank_counts):
-        next_cards = tuple(sorted((*card_tuple, rank)))
+        next_total = total + VALUE_BY_RANK[rank]
+        next_soft_ace_count = soft_ace_count + (1 if rank == "A" else 0)
+        while next_total > 21 and next_soft_ace_count:
+            next_total -= 10
+            next_soft_ace_count -= 1
         next_counts = remove_rank(rank_counts, rank)
-        for outcome, tail_probability in _dealer_tail_exact(
-            next_cards,
+        for outcome, tail_probability in _dealer_tail_by_value(
+            next_total,
+            next_soft_ace_count,
             next_counts,
             dealer_hits_soft_17,
         ):
@@ -94,6 +101,11 @@ def _dealer_tail_exact(
                 outcome_by_total.get(outcome, 0.0) + probability * tail_probability
             )
     return tuple(sorted(outcome_by_total.items()))
+
+
+def _dealer_value_state(cards: tuple[str, ...]) -> tuple[int, int]:
+    total, is_soft = hand_value(cards)
+    return total, 1 if is_soft else 0
 
 
 def exact_dealer_outcome_distribution(
@@ -128,8 +140,10 @@ def exact_dealer_outcome_distribution(
                 outcome_by_total.get(DEALER_BLACKJACK, 0.0) + probability
             )
             continue
-        for outcome, tail_probability in _dealer_tail_exact(
-            tuple(sorted((dealer_upcard, hole_rank))),
+        total, soft_ace_count = _dealer_value_state((dealer_upcard, hole_rank))
+        for outcome, tail_probability in _dealer_tail_by_value(
+            total,
+            soft_ace_count,
             next_counts,
             config.dealer_hits_soft_17,
         ):
