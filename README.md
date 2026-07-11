@@ -77,6 +77,24 @@ for the cheaper dealer/standing-only target, or `--tag-target eor` for the
 narrower rank EOR fit. Wider tag levels should be added with staged pruning
 rather than naive full enumeration.
 
+Run exact checkpointed certification for a saved candidate over explicit
+cards-dealt depth slices:
+
+```bash
+PYTHONPATH=src python3 -m spanish_21.cli \
+  --certify-count --candidate-file results/final-validation-top-count-1m.json \
+  --candidate-rank 1 --composition-ev-target standing-grid \
+  --certify-depths 0,1,2 \
+  --certify-checkpoint results/certification-standing-grid.jsonl \
+  --output-json results/certification-standing-grid.json
+```
+
+Certification is exact only for the stated domain: rank-composition states at
+the requested depths, weighted by hypergeometric probability, using the selected
+EV target. It returns `certified=false` unless enumeration is complete and the
+computed lower bound is positive. Use `--certify-max-states` to checkpoint long
+bounded-player runs without mislabeling partial work as proof.
+
 ## Development
 
 The runtime uses only the Python standard library. Install developer tools with:

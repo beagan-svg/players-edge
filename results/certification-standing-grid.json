@@ -1,0 +1,39 @@
+{
+  "certified": false,
+  "checkpoint_path": "results/certification-standing-grid.jsonl",
+  "complete": true,
+  "depth_results": [
+    {
+      "cards_dealt": 0,
+      "complete": true,
+      "expected_bet": 5.0,
+      "expected_profit": -1.1009907080826078,
+      "lower_bound": -1.1009907080826078,
+      "processed_probability": 1.0,
+      "state_count": 1
+    },
+    {
+      "cards_dealt": 1,
+      "complete": true,
+      "expected_bet": 5.0,
+      "expected_profit": -1.1009851201782017,
+      "lower_bound": -1.1009851201782017,
+      "processed_probability": 1.0,
+      "state_count": 12
+    },
+    {
+      "cards_dealt": 2,
+      "complete": true,
+      "expected_bet": 5.102859135285914,
+      "expected_profit": -1.1233511602518358,
+      "lower_bound": -1.1233511602518358,
+      "processed_probability": 1.0,
+      "state_count": 78
+    }
+  ],
+  "ev_target": "standing-grid",
+  "expected_bet": 5.034286378428638,
+  "expected_profit": -1.1084423295042152,
+  "lower_bound": -1.1084423295042152,
+  "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION"
+}

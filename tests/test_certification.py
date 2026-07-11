@@ -1,0 +1,72 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from spanish_21.certification import (
+    certify_count_strategy,
+    iter_removed_count_vectors,
+    removed_count_probability,
+    true_count_for_removed_counts,
+)
+from spanish_21.config import CountSystem, GameConfig
+from spanish_21.simulator import RANK_LIST, StrategyCandidate
+
+
+class CertificationTest(unittest.TestCase):
+    def test_removed_count_probabilities_sum_to_one_for_depth(self) -> None:
+        config = GameConfig(deck_count=1)
+        vectors = iter_removed_count_vectors(4, len(RANK_LIST), 2)
+        probability = sum(removed_count_probability(config, vector) for vector in vectors)
+        self.assertAlmostEqual(probability, 1.0)
+
+    def test_true_count_from_removed_counts_matches_count_formula(self) -> None:
+        config = GameConfig(deck_count=1)
+        count = CountSystem("ones", dict.fromkeys(RANK_LIST, 1))
+        self.assertEqual(true_count_for_removed_counts((1, *([0] * 11)), config, count), 0)
+
+    def test_complete_certification_reports_exact_bound(self) -> None:
+        config = GameConfig(deck_count=1)
+        candidate = StrategyCandidate("flat", ((-99, 5),), {})
+        result = certify_count_strategy(
+            config,
+            CountSystem(),
+            candidate,
+            depths=(0,),
+            ev_target="standing-grid",
+        )
+        self.assertTrue(result.complete)
+        self.assertEqual(result.lower_bound, result.expected_profit)
+        self.assertEqual(result.depth_results[0].processed_probability, 1.0)
+
+    def test_checkpointed_incomplete_run_does_not_certify(self) -> None:
+        config = GameConfig(deck_count=1)
+        candidate = StrategyCandidate("flat", ((-99, 5),), {})
+        with tempfile.TemporaryDirectory() as directory:
+            checkpoint = Path(directory) / "certification.jsonl"
+            result = certify_count_strategy(
+                config,
+                CountSystem(),
+                candidate,
+                depths=(2,),
+                ev_target="standing-grid",
+                checkpoint_path=str(checkpoint),
+                max_states=2,
+            )
+            self.assertFalse(result.complete)
+            self.assertFalse(result.certified)
+            self.assertIsNone(result.lower_bound)
+            self.assertTrue(checkpoint.exists())
+            resumed = certify_count_strategy(
+                config,
+                CountSystem(),
+                candidate,
+                depths=(2,),
+                ev_target="standing-grid",
+                checkpoint_path=str(checkpoint),
+                max_states=2,
+            )
+            self.assertGreater(resumed.depth_results[0].state_count, result.depth_results[0].state_count)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -9,6 +9,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 from spanish_21.candidates import bet_only_candidate_list, broad_index_candidate_list, fallback_count_system_list
+from spanish_21.certification import certify_count_strategy
 from spanish_21.config import (
     ACE_HEAVY_COUNT_TAGS,
     ACE_NEUTRAL_COUNT_TAGS,
@@ -198,6 +199,18 @@ def main() -> None:
     parser.add_argument("--composition-samples", type=int, default=80)
     parser.add_argument("--compare-spread-only", action="store_true")
     parser.add_argument("--compare-index-components", action="store_true")
+    parser.add_argument(
+        "--certify-count",
+        action="store_true",
+        help="Run exact checkpointed rank-composition certification for a saved candidate.",
+    )
+    parser.add_argument(
+        "--certify-depths",
+        default="0,1,2",
+        help="Comma-separated cards-dealt depths for --certify-count.",
+    )
+    parser.add_argument("--certify-checkpoint")
+    parser.add_argument("--certify-max-states", type=int)
     parser.add_argument("--candidate-file")
     parser.add_argument("--candidate-rank", type=int, default=1)
     parser.add_argument("--count-from-file", metavar="PATH",
@@ -260,6 +273,31 @@ def main() -> None:
     if argument.derive_count:
         derived = derive_count_from_exact_standing_eor(game_config, argument.derived_count_level)
         payload = derived.as_dict()
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        if argument.output_json:
+            Path(argument.output_json).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+        return
+
+    if argument.certify_count:
+        if not argument.candidate_file:
+            raise ValueError("--certify-count requires --candidate-file")
+        candidate = candidate_from_file(argument.candidate_file, argument.candidate_rank)
+        count_system = (
+            count_system_from_file(argument.count_from_file, argument.candidate_rank)
+            if argument.count_from_file
+            else count_system_from_file(argument.candidate_file, argument.candidate_rank)
+        )
+        depths = tuple(int(item.strip()) for item in argument.certify_depths.split(",") if item.strip())
+        certification = certify_count_strategy(
+            game_config,
+            count_system,
+            candidate,
+            depths,
+            ev_target=argument.composition_ev_target,
+            checkpoint_path=argument.certify_checkpoint,
+            max_states=argument.certify_max_states,
+        )
+        payload = certification.as_dict()
         print(json.dumps(payload, indent=2, sort_keys=True))
         if argument.output_json:
             Path(argument.output_json).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
