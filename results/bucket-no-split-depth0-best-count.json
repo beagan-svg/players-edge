@@ -1,0 +1,25 @@
+{
+  "bucket_results": [
+    {
+      "complete": true,
+      "conditional_ev_per_unit": -0.01723205039029119,
+      "expected_ev_per_unit": -0.01723205039029119,
+      "lower_bound_per_unit": -0.01723205039029119,
+      "probability": 1.0,
+      "state_count": 1,
+      "true_count": 0,
+      "upper_bound_per_unit": -0.01723205039029119
+    }
+  ],
+  "certified": false,
+  "checkpoint_path": null,
+  "complete": true,
+  "depths": [
+    0
+  ],
+  "ev_target": "bounded-no-split-redouble-player",
+  "expected_profit_at_min_bet": 0.0,
+  "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+  "positive_true_counts": [],
+  "recommended_ramp": null
+}

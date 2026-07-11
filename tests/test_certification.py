@@ -10,6 +10,7 @@ from spanish_21.certification import (
     iter_removed_count_vectors,
     rank_counts_after_removal,
     removed_count_probability,
+    run_bucket_certification_job,
     search_bucket_counts_from_checkpoint,
     true_count_for_removed_counts,
 )
@@ -101,6 +102,23 @@ class CertificationTest(unittest.TestCase):
             self.assertTrue(result.complete)
             self.assertEqual(result.evaluated_count, 3)
             self.assertEqual(len(result.finalists), 2)
+
+    def test_bucket_certification_job_writes_stage_checkpoint(self) -> None:
+        config = GameConfig(deck_count=1)
+        with tempfile.TemporaryDirectory() as directory:
+            result = run_bucket_certification_job(
+                config,
+                CountSystem(),
+                ((0,),),
+                directory,
+                ev_target="standing-grid",
+                tag_level=1,
+                finalist_count=2,
+                max_counts=3,
+            )
+            self.assertEqual(result.method, "STAGED_TRUE_COUNT_BUCKET_CERTIFICATION_JOB")
+            self.assertEqual(len(result.stages), 1)
+            self.assertTrue((Path(directory) / "bucket-stage-1.jsonl").exists())
 
     def test_checkpointed_incomplete_run_does_not_certify(self) -> None:
         config = GameConfig(deck_count=1)

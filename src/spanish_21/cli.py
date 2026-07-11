@@ -13,6 +13,7 @@ from spanish_21.certification import (
     certification_status_from_file,
     certify_count_strategy,
     certify_true_count_buckets,
+    run_bucket_certification_job,
     search_bucket_counts_from_checkpoint,
 )
 from spanish_21.certified_search import (
@@ -227,6 +228,11 @@ def main() -> None:
         action="store_true",
         help="Search tag systems against an existing true-count bucket checkpoint.",
     )
+    parser.add_argument(
+        "--run-bucket-certification-job",
+        action="store_true",
+        help="Run staged bucket certification and tag search until a proof is found or a stage is incomplete.",
+    )
     parser.add_argument("--certification-status", help="Summarize a saved certification JSON file and exit.")
     parser.add_argument(
         "--certified-search",
@@ -258,6 +264,7 @@ def main() -> None:
     )
     parser.add_argument("--certify-checkpoint")
     parser.add_argument("--bucket-search-checkpoint")
+    parser.add_argument("--bucket-job-checkpoint-dir")
     parser.add_argument("--certify-max-states", type=int)
     parser.add_argument("--bucket-search-max-counts", type=int)
     parser.add_argument("--certify-max-seconds", type=float)
@@ -464,6 +471,34 @@ def main() -> None:
             ev_target=argument.composition_ev_target,
         )
         payload = bucket_search_result.as_dict()
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        if argument.output_json:
+            Path(argument.output_json).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+        return
+
+    if argument.run_bucket_certification_job:
+        if not argument.bucket_job_checkpoint_dir:
+            raise ValueError("--run-bucket-certification-job requires --bucket-job-checkpoint-dir")
+        depth_stages = tuple(
+            tuple(int(item.strip()) for item in stage.split(",") if item.strip())
+            for stage in argument.certify_depth_stages.split(";")
+            if stage.strip()
+        )
+        job_result = run_bucket_certification_job(
+            game_config,
+            count_system_list[0],
+            depth_stages,
+            argument.bucket_job_checkpoint_dir,
+            ev_target=argument.composition_ev_target,
+            tag_level=argument.tag_level,
+            finalist_count=argument.finalists,
+            max_counts=argument.bucket_search_max_counts,
+            max_states=argument.certify_max_states,
+            ev_bound_per_unit=argument.certify_ev_bound,
+            max_seconds=argument.certify_max_seconds,
+            state_timeout_seconds=argument.certify_state_timeout,
+        )
+        payload = job_result.as_dict()
         print(json.dumps(payload, indent=2, sort_keys=True))
         if argument.output_json:
             Path(argument.output_json).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")

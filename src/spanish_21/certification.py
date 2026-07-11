@@ -166,6 +166,40 @@ class BucketSearchResult:
         }
 
 
+@dataclass(frozen=True)
+class BucketCertificationStage:
+    depth_list: tuple[int, ...]
+    certification: BucketCertificationResult
+    search: BucketSearchResult | None
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "depth_list": list(self.depth_list),
+            "certification": self.certification.as_dict(),
+            "search": self.search.as_dict() if self.search else None,
+        }
+
+
+@dataclass(frozen=True)
+class BucketCertificationJobResult:
+    method: str
+    ev_target: str
+    certified: bool
+    checkpoint_dir: str
+    stages: tuple[BucketCertificationStage, ...]
+    best: BucketSearchItem | None
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "method": self.method,
+            "ev_target": self.ev_target,
+            "certified": self.certified,
+            "checkpoint_dir": self.checkpoint_dir,
+            "stages": [stage.as_dict() for stage in self.stages],
+            "best": self.best.as_dict() if self.best else None,
+        }
+
+
 def _rounded_true_count(running_count: float, cards_dealt: int, config: GameConfig) -> int:
     cards_left = config.deck_count * 48 - cards_dealt
     decks_left = max(cards_left / 48, 0.25)
@@ -627,6 +661,78 @@ def search_bucket_counts_from_checkpoint(
         complete=complete,
         best=finalists[0] if finalists else None,
         finalists=tuple(finalists),
+    )
+
+
+def run_bucket_certification_job(
+    config: GameConfig,
+    count_system: CountSystem,
+    depth_stages: tuple[tuple[int, ...], ...],
+    checkpoint_dir: str,
+    ev_target: CompositionEvTarget = "bounded-no-split-redouble-player",
+    tag_level: int = 1,
+    finalist_count: int = 20,
+    max_counts: int | None = None,
+    max_states: int | None = None,
+    ev_bound_per_unit: float | None = None,
+    max_seconds: float | None = None,
+    state_timeout_seconds: float | None = None,
+) -> BucketCertificationJobResult:
+    if not depth_stages:
+        raise ValueError("at least one depth stage is required")
+    if finalist_count < 1:
+        raise ValueError("finalist_count must be positive")
+    output_dir = Path(checkpoint_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    stage_result_list: list[BucketCertificationStage] = []
+    best: BucketSearchItem | None = None
+    for stage_index, depth_list in enumerate(depth_stages, start=1):
+        checkpoint_path = output_dir / f"bucket-stage-{stage_index}.jsonl"
+        certification = certify_true_count_buckets(
+            config,
+            count_system,
+            depth_list,
+            ev_target=ev_target,
+            checkpoint_path=str(checkpoint_path),
+            max_states=max_states,
+            ev_bound_per_unit=ev_bound_per_unit,
+            max_seconds=max_seconds,
+            state_timeout_seconds=state_timeout_seconds,
+        )
+        search = None
+        if certification.complete:
+            search = search_bucket_counts_from_checkpoint(
+                config,
+                str(checkpoint_path),
+                tag_level,
+                finalist_count,
+                max_counts=max_counts,
+                ev_target=ev_target,
+            )
+            if search.best and (best is None or _bucket_search_score(search.best) > _bucket_search_score(best)):
+                best = search.best
+        stage_result_list.append(BucketCertificationStage(depth_list, certification, search))
+        if best and best.bucket_result.certified:
+            break
+        if not certification.complete:
+            break
+
+    return BucketCertificationJobResult(
+        method="STAGED_TRUE_COUNT_BUCKET_CERTIFICATION_JOB",
+        ev_target=ev_target,
+        certified=bool(best and best.bucket_result.certified),
+        checkpoint_dir=str(output_dir),
+        stages=tuple(stage_result_list),
+        best=best,
+    )
+
+
+def _bucket_search_score(item: BucketSearchItem) -> tuple[bool, float, int]:
+    return (
+        item.bucket_result.certified,
+        item.bucket_result.expected_profit_at_min_bet,
+        max(item.bucket_result.positive_true_counts, default=-99),
     )
 
 

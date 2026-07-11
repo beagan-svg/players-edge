@@ -85,6 +85,20 @@ class CliTest(unittest.TestCase):
             )
             self.assertIn("fake-bucket-search", output)
 
+        with patch.object(cli, "run_bucket_certification_job") as bucket_job_mock:
+            bucket_job_mock.return_value.as_dict.return_value = {
+                "method": "fake-bucket-job",
+                "certified": False,
+            }
+            output = self.run_cli(
+                "--run-bucket-certification-job",
+                "--bucket-job-checkpoint-dir",
+                "checkpoint-dir",
+                "--certify-depth-stages",
+                "0;1",
+            )
+            self.assertIn("fake-bucket-job", output)
+
         with patch.object(cli, "write_strategy_evidence_report") as report_mock:
             output = self.run_cli(
                 "--evidence-report",

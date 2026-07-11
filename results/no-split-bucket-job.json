@@ -1,0 +1,548 @@
+{
+  "best": {
+    "bucket_result": {
+      "bucket_results": [
+        {
+          "complete": true,
+          "conditional_ev_per_unit": -0.01723205039029119,
+          "expected_ev_per_unit": -0.01723205039029119,
+          "lower_bound_per_unit": -0.01723205039029119,
+          "probability": 1.0,
+          "state_count": 1,
+          "true_count": 0,
+          "upper_bound_per_unit": -0.01723205039029119
+        }
+      ],
+      "certified": false,
+      "checkpoint_path": "results/no-split-bucket-job/bucket-stage-1.jsonl",
+      "complete": true,
+      "depths": [
+        0
+      ],
+      "ev_target": "bounded-no-split-redouble-player",
+      "expected_profit_at_min_bet": 0.0,
+      "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+      "positive_true_counts": [],
+      "recommended_ramp": null
+    },
+    "count_system": {
+      "name": "checkpoint-bucket-count-1",
+      "tags": {
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1,
+        "A": 1,
+        "J": 1,
+        "K": 0,
+        "Q": 1
+      }
+    }
+  },
+  "certified": false,
+  "checkpoint_dir": "results/no-split-bucket-job",
+  "ev_target": "bounded-no-split-redouble-player",
+  "method": "STAGED_TRUE_COUNT_BUCKET_CERTIFICATION_JOB",
+  "stages": [
+    {
+      "certification": {
+        "bucket_results": [
+          {
+            "complete": true,
+            "conditional_ev_per_unit": -0.01723205039029119,
+            "expected_ev_per_unit": -0.01723205039029119,
+            "lower_bound_per_unit": -0.01723205039029119,
+            "probability": 1.0,
+            "state_count": 1,
+            "true_count": 0,
+            "upper_bound_per_unit": -0.01723205039029119
+          }
+        ],
+        "certified": false,
+        "checkpoint_path": "results/no-split-bucket-job/bucket-stage-1.jsonl",
+        "complete": true,
+        "depths": [
+          0
+        ],
+        "ev_target": "bounded-no-split-redouble-player",
+        "expected_profit_at_min_bet": 0.0,
+        "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+        "positive_true_counts": [],
+        "recommended_ramp": null
+      },
+      "depth_list": [
+        0
+      ],
+      "search": {
+        "best": {
+          "bucket_result": {
+            "bucket_results": [
+              {
+                "complete": true,
+                "conditional_ev_per_unit": -0.01723205039029119,
+                "expected_ev_per_unit": -0.01723205039029119,
+                "lower_bound_per_unit": -0.01723205039029119,
+                "probability": 1.0,
+                "state_count": 1,
+                "true_count": 0,
+                "upper_bound_per_unit": -0.01723205039029119
+              }
+            ],
+            "certified": false,
+            "checkpoint_path": "results/no-split-bucket-job/bucket-stage-1.jsonl",
+            "complete": true,
+            "depths": [
+              0
+            ],
+            "ev_target": "bounded-no-split-redouble-player",
+            "expected_profit_at_min_bet": 0.0,
+            "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+            "positive_true_counts": [],
+            "recommended_ramp": null
+          },
+          "count_system": {
+            "name": "checkpoint-bucket-count-1",
+            "tags": {
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1,
+              "8": 1,
+              "9": 1,
+              "A": 1,
+              "J": 1,
+              "K": 0,
+              "Q": 1
+            }
+          }
+        },
+        "checkpoint_path": "results/no-split-bucket-job/bucket-stage-1.jsonl",
+        "complete": true,
+        "evaluated_count": 200,
+        "finalists": [
+          {
+            "bucket_result": {
+              "bucket_results": [
+                {
+                  "complete": true,
+                  "conditional_ev_per_unit": -0.01723205039029119,
+                  "expected_ev_per_unit": -0.01723205039029119,
+                  "lower_bound_per_unit": -0.01723205039029119,
+                  "probability": 1.0,
+                  "state_count": 1,
+                  "true_count": 0,
+                  "upper_bound_per_unit": -0.01723205039029119
+                }
+              ],
+              "certified": false,
+              "checkpoint_path": "results/no-split-bucket-job/bucket-stage-1.jsonl",
+              "complete": true,
+              "depths": [
+                0
+              ],
+              "ev_target": "bounded-no-split-redouble-player",
+              "expected_profit_at_min_bet": 0.0,
+              "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+              "positive_true_counts": [],
+              "recommended_ramp": null
+            },
+            "count_system": {
+              "name": "checkpoint-bucket-count-1",
+              "tags": {
+                "2": 1,
+                "3": 1,
+                "4": 1,
+                "5": 1,
+                "6": 1,
+                "7": 1,
+                "8": 1,
+                "9": 1,
+                "A": 1,
+                "J": 1,
+                "K": 0,
+                "Q": 1
+              }
+            }
+          },
+          {
+            "bucket_result": {
+              "bucket_results": [
+                {
+                  "complete": true,
+                  "conditional_ev_per_unit": -0.01723205039029119,
+                  "expected_ev_per_unit": -0.01723205039029119,
+                  "lower_bound_per_unit": -0.01723205039029119,
+                  "probability": 1.0,
+                  "state_count": 1,
+                  "true_count": 0,
+                  "upper_bound_per_unit": -0.01723205039029119
+                }
+              ],
+              "certified": false,
+              "checkpoint_path": "results/no-split-bucket-job/bucket-stage-1.jsonl",
+              "complete": true,
+              "depths": [
+                0
+              ],
+              "ev_target": "bounded-no-split-redouble-player",
+              "expected_profit_at_min_bet": 0.0,
+              "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+              "positive_true_counts": [],
+              "recommended_ramp": null
+            },
+            "count_system": {
+              "name": "checkpoint-bucket-count-2",
+              "tags": {
+                "2": 1,
+                "3": 1,
+                "4": 1,
+                "5": 1,
+                "6": 1,
+                "7": 1,
+                "8": 1,
+                "9": 1,
+                "A": 1,
+                "J": 1,
+                "K": -1,
+                "Q": 1
+              }
+            }
+          },
+          {
+            "bucket_result": {
+              "bucket_results": [
+                {
+                  "complete": true,
+                  "conditional_ev_per_unit": -0.01723205039029119,
+                  "expected_ev_per_unit": -0.01723205039029119,
+                  "lower_bound_per_unit": -0.01723205039029119,
+                  "probability": 1.0,
+                  "state_count": 1,
+                  "true_count": 0,
+                  "upper_bound_per_unit": -0.01723205039029119
+                }
+              ],
+              "certified": false,
+              "checkpoint_path": "results/no-split-bucket-job/bucket-stage-1.jsonl",
+              "complete": true,
+              "depths": [
+                0
+              ],
+              "ev_target": "bounded-no-split-redouble-player",
+              "expected_profit_at_min_bet": 0.0,
+              "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+              "positive_true_counts": [],
+              "recommended_ramp": null
+            },
+            "count_system": {
+              "name": "checkpoint-bucket-count-3",
+              "tags": {
+                "2": 1,
+                "3": 1,
+                "4": 1,
+                "5": 1,
+                "6": 1,
+                "7": 1,
+                "8": 1,
+                "9": 1,
+                "A": 1,
+                "J": 1,
+                "K": 1,
+                "Q": 0
+              }
+            }
+          }
+        ],
+        "method": "EXHAUSTIVE_TAG_SEARCH_OVER_CERTIFIED_BUCKET_CHECKPOINT",
+        "tag_level": 1
+      }
+    },
+    {
+      "certification": {
+        "bucket_results": [
+          {
+            "complete": true,
+            "conditional_ev_per_unit": -0.01778178188101217,
+            "expected_ev_per_unit": -0.006919270773782983,
+            "lower_bound_per_unit": -0.01778178188101217,
+            "probability": 0.38912133891213413,
+            "state_count": 38,
+            "true_count": -1,
+            "upper_bound_per_unit": -0.01778178188101217
+          },
+          {
+            "complete": true,
+            "conditional_ev_per_unit": -0.01684601236588498,
+            "expected_ev_per_unit": -0.010117592852244376,
+            "lower_bound_per_unit": -0.01684601236588498,
+            "probability": 0.6005927475592746,
+            "state_count": 50,
+            "true_count": 0,
+            "upper_bound_per_unit": -0.01684601236588498
+          },
+          {
+            "complete": true,
+            "conditional_ev_per_unit": -0.014890848769860616,
+            "expected_ev_per_unit": -0.0001531659828141172,
+            "lower_bound_per_unit": -0.014890848769860616,
+            "probability": 0.010285913528591352,
+            "state_count": 2,
+            "true_count": 1,
+            "upper_bound_per_unit": -0.014890848769860616
+          }
+        ],
+        "certified": false,
+        "checkpoint_path": "results/no-split-bucket-job/bucket-stage-2.jsonl",
+        "complete": true,
+        "depths": [
+          1,
+          2
+        ],
+        "ev_target": "bounded-no-split-redouble-player",
+        "expected_profit_at_min_bet": 0.0,
+        "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+        "positive_true_counts": [],
+        "recommended_ramp": null
+      },
+      "depth_list": [
+        1,
+        2
+      ],
+      "search": {
+        "best": {
+          "bucket_result": {
+            "bucket_results": [
+              {
+                "complete": true,
+                "conditional_ev_per_unit": -0.018142109466550958,
+                "expected_ev_per_unit": -0.002207669527136083,
+                "lower_bound_per_unit": -0.018142109466550958,
+                "probability": 0.12168758716875874,
+                "state_count": 13,
+                "true_count": -1,
+                "upper_bound_per_unit": -0.018142109466550958
+              },
+              {
+                "complete": true,
+                "conditional_ev_per_unit": -0.017058121760353772,
+                "expected_ev_per_unit": -0.014982360081705393,
+                "lower_bound_per_unit": -0.017058121760353772,
+                "probability": 0.8783124128312395,
+                "state_count": 77,
+                "true_count": 0,
+                "upper_bound_per_unit": -0.017058121760353772
+              }
+            ],
+            "certified": false,
+            "checkpoint_path": "results/no-split-bucket-job/bucket-stage-2.jsonl",
+            "complete": true,
+            "depths": [
+              1,
+              2
+            ],
+            "ev_target": "bounded-no-split-redouble-player",
+            "expected_profit_at_min_bet": 0.0,
+            "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+            "positive_true_counts": [],
+            "recommended_ramp": null
+          },
+          "count_system": {
+            "name": "checkpoint-bucket-count-1",
+            "tags": {
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1,
+              "8": 1,
+              "9": 1,
+              "A": 1,
+              "J": 1,
+              "K": 0,
+              "Q": 1
+            }
+          }
+        },
+        "checkpoint_path": "results/no-split-bucket-job/bucket-stage-2.jsonl",
+        "complete": true,
+        "evaluated_count": 200,
+        "finalists": [
+          {
+            "bucket_result": {
+              "bucket_results": [
+                {
+                  "complete": true,
+                  "conditional_ev_per_unit": -0.018142109466550958,
+                  "expected_ev_per_unit": -0.002207669527136083,
+                  "lower_bound_per_unit": -0.018142109466550958,
+                  "probability": 0.12168758716875874,
+                  "state_count": 13,
+                  "true_count": -1,
+                  "upper_bound_per_unit": -0.018142109466550958
+                },
+                {
+                  "complete": true,
+                  "conditional_ev_per_unit": -0.017058121760353772,
+                  "expected_ev_per_unit": -0.014982360081705393,
+                  "lower_bound_per_unit": -0.017058121760353772,
+                  "probability": 0.8783124128312395,
+                  "state_count": 77,
+                  "true_count": 0,
+                  "upper_bound_per_unit": -0.017058121760353772
+                }
+              ],
+              "certified": false,
+              "checkpoint_path": "results/no-split-bucket-job/bucket-stage-2.jsonl",
+              "complete": true,
+              "depths": [
+                1,
+                2
+              ],
+              "ev_target": "bounded-no-split-redouble-player",
+              "expected_profit_at_min_bet": 0.0,
+              "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+              "positive_true_counts": [],
+              "recommended_ramp": null
+            },
+            "count_system": {
+              "name": "checkpoint-bucket-count-1",
+              "tags": {
+                "2": 1,
+                "3": 1,
+                "4": 1,
+                "5": 1,
+                "6": 1,
+                "7": 1,
+                "8": 1,
+                "9": 1,
+                "A": 1,
+                "J": 1,
+                "K": 0,
+                "Q": 1
+              }
+            }
+          },
+          {
+            "bucket_result": {
+              "bucket_results": [
+                {
+                  "complete": true,
+                  "conditional_ev_per_unit": -0.018142109466550958,
+                  "expected_ev_per_unit": -0.002207669527136083,
+                  "lower_bound_per_unit": -0.018142109466550958,
+                  "probability": 0.12168758716875874,
+                  "state_count": 13,
+                  "true_count": -1,
+                  "upper_bound_per_unit": -0.018142109466550958
+                },
+                {
+                  "complete": true,
+                  "conditional_ev_per_unit": -0.017058121760353772,
+                  "expected_ev_per_unit": -0.014982360081705393,
+                  "lower_bound_per_unit": -0.017058121760353772,
+                  "probability": 0.8783124128312395,
+                  "state_count": 77,
+                  "true_count": 0,
+                  "upper_bound_per_unit": -0.017058121760353772
+                }
+              ],
+              "certified": false,
+              "checkpoint_path": "results/no-split-bucket-job/bucket-stage-2.jsonl",
+              "complete": true,
+              "depths": [
+                1,
+                2
+              ],
+              "ev_target": "bounded-no-split-redouble-player",
+              "expected_profit_at_min_bet": 0.0,
+              "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+              "positive_true_counts": [],
+              "recommended_ramp": null
+            },
+            "count_system": {
+              "name": "checkpoint-bucket-count-2",
+              "tags": {
+                "2": 1,
+                "3": 1,
+                "4": 1,
+                "5": 1,
+                "6": 1,
+                "7": 1,
+                "8": 1,
+                "9": 1,
+                "A": 1,
+                "J": 1,
+                "K": -1,
+                "Q": 1
+              }
+            }
+          },
+          {
+            "bucket_result": {
+              "bucket_results": [
+                {
+                  "complete": true,
+                  "conditional_ev_per_unit": -0.018142109466550968,
+                  "expected_ev_per_unit": -0.002207669527136084,
+                  "lower_bound_per_unit": -0.018142109466550968,
+                  "probability": 0.12168758716875874,
+                  "state_count": 13,
+                  "true_count": -1,
+                  "upper_bound_per_unit": -0.018142109466550968
+                },
+                {
+                  "complete": true,
+                  "conditional_ev_per_unit": -0.017058121760353772,
+                  "expected_ev_per_unit": -0.01498236008170539,
+                  "lower_bound_per_unit": -0.017058121760353772,
+                  "probability": 0.8783124128312395,
+                  "state_count": 77,
+                  "true_count": 0,
+                  "upper_bound_per_unit": -0.017058121760353772
+                }
+              ],
+              "certified": false,
+              "checkpoint_path": "results/no-split-bucket-job/bucket-stage-2.jsonl",
+              "complete": true,
+              "depths": [
+                1,
+                2
+              ],
+              "ev_target": "bounded-no-split-redouble-player",
+              "expected_profit_at_min_bet": 0.0,
+              "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+              "positive_true_counts": [],
+              "recommended_ramp": null
+            },
+            "count_system": {
+              "name": "checkpoint-bucket-count-3",
+              "tags": {
+                "2": 1,
+                "3": 1,
+                "4": 1,
+                "5": 1,
+                "6": 1,
+                "7": 1,
+                "8": 1,
+                "9": 1,
+                "A": 1,
+                "J": 1,
+                "K": 1,
+                "Q": 0
+              }
+            }
+          }
+        ],
+        "method": "EXHAUSTIVE_TAG_SEARCH_OVER_CERTIFIED_BUCKET_CHECKPOINT",
+        "tag_level": 1
+      }
+    }
+  ]
+}

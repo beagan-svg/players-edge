@@ -1,0 +1,46 @@
+{
+  "bucket_results": [
+    {
+      "complete": true,
+      "conditional_ev_per_unit": -0.01778178188101217,
+      "expected_ev_per_unit": -0.006919270773782983,
+      "lower_bound_per_unit": -0.01778178188101217,
+      "probability": 0.38912133891213413,
+      "state_count": 38,
+      "true_count": -1,
+      "upper_bound_per_unit": -0.01778178188101217
+    },
+    {
+      "complete": true,
+      "conditional_ev_per_unit": -0.01684601236588498,
+      "expected_ev_per_unit": -0.010117592852244376,
+      "lower_bound_per_unit": -0.01684601236588498,
+      "probability": 0.6005927475592746,
+      "state_count": 50,
+      "true_count": 0,
+      "upper_bound_per_unit": -0.01684601236588498
+    },
+    {
+      "complete": true,
+      "conditional_ev_per_unit": -0.014890848769860616,
+      "expected_ev_per_unit": -0.0001531659828141172,
+      "lower_bound_per_unit": -0.014890848769860616,
+      "probability": 0.010285913528591352,
+      "state_count": 2,
+      "true_count": 1,
+      "upper_bound_per_unit": -0.014890848769860616
+    }
+  ],
+  "certified": false,
+  "checkpoint_path": "results/bucket-no-split-best-count-depth1-2.jsonl",
+  "complete": true,
+  "depths": [
+    1,
+    2
+  ],
+  "ev_target": "bounded-no-split-redouble-player",
+  "expected_profit_at_min_bet": 0.0,
+  "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+  "positive_true_counts": [],
+  "recommended_ramp": null
+}
