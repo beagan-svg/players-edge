@@ -5,7 +5,7 @@ betting ramps, insurance indices, and playing deviations.
 
 ## Rules Modeled
 
-- Six 48-card Spanish decks, one hidden burn card
+- Five 48-card Spanish decks, one hidden burn card
 - Dealer hits soft 17 and peeks under an ace or face card
 - Double after split, rescue, and up to three total doubles
 - Up to four split hands, including resplit aces

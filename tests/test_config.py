@@ -5,7 +5,7 @@ from spanish_21.config import STARTING_COUNT_TAGS, CountSystem, GameConfig, Sear
 
 class ConfigTest(unittest.TestCase):
     def test_default_configs_are_valid(self) -> None:
-        self.assertEqual(GameConfig().deck_count, 6)
+        self.assertEqual(GameConfig().deck_count, 5)
         self.assertEqual(SearchConfig().sessions_per_candidate, 12)
         self.assertEqual(CountSystem().tag_offset, 0)
 

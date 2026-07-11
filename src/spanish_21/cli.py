@@ -143,7 +143,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=21)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--players", type=int, default=3)
-    parser.add_argument("--decks", type=int, default=6)
+    parser.add_argument("--decks", type=int, default=5)
     parser.add_argument("--bankroll", type=int, default=500)
     parser.add_argument("--min-bet", type=int, default=5)
     parser.add_argument("--max-bet", type=int, default=20)

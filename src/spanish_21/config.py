@@ -84,7 +84,7 @@ LOW_CARD_HEAVY_COUNT_TAGS = {
 
 @dataclass(frozen=True)
 class GameConfig:
-    deck_count: int = 6
+    deck_count: int = 5
     player_count: int = 3
     starting_bankroll: float = 500.0
     min_bet: int = 5
