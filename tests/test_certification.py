@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 from spanish_21.certification import (
+    certification_status_from_file,
     certify_count_strategy,
     iter_removed_count_vectors,
     removed_count_probability,
@@ -36,7 +37,9 @@ class CertificationTest(unittest.TestCase):
         )
         self.assertTrue(result.complete)
         self.assertEqual(result.lower_bound, result.expected_profit)
+        self.assertEqual(result.upper_bound, result.expected_profit)
         self.assertEqual(result.depth_results[0].processed_probability, 1.0)
+        self.assertEqual(result.depth_results[0].remaining_probability, 0.0)
 
     def test_checkpointed_incomplete_run_does_not_certify(self) -> None:
         config = GameConfig(deck_count=1)
@@ -54,7 +57,8 @@ class CertificationTest(unittest.TestCase):
             )
             self.assertFalse(result.complete)
             self.assertFalse(result.certified)
-            self.assertIsNone(result.lower_bound)
+            self.assertLess(result.lower_bound, result.expected_profit)
+            self.assertGreater(result.upper_bound, result.expected_profit)
             self.assertTrue(checkpoint.exists())
             resumed = certify_count_strategy(
                 config,
@@ -66,6 +70,17 @@ class CertificationTest(unittest.TestCase):
                 max_states=2,
             )
             self.assertGreater(resumed.depth_results[0].state_count, result.depth_results[0].state_count)
+
+    def test_status_summary_reads_saved_certification(self) -> None:
+        config = GameConfig(deck_count=1)
+        candidate = StrategyCandidate("flat", ((-99, 5),), {})
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "certification.json"
+            result = certify_count_strategy(config, CountSystem(), candidate, depths=(0,), ev_target="standing-grid")
+            path.write_text(__import__("json").dumps(result.as_dict()))
+            status = certification_status_from_file(str(path))
+            self.assertTrue(status["complete"])
+            self.assertEqual(status["depth_count"], 1)
 
 
 if __name__ == "__main__":

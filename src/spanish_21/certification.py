@@ -49,7 +49,9 @@ class CertifiedDepthResult:
     processed_probability: float
     expected_profit: float
     expected_bet: float
-    lower_bound: float | None
+    lower_bound: float
+    upper_bound: float
+    remaining_probability: float
 
     def as_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -64,7 +66,9 @@ class CertificationResult:
     depth_results: tuple[CertifiedDepthResult, ...]
     expected_profit: float
     expected_bet: float
-    lower_bound: float | None
+    lower_bound: float
+    upper_bound: float
+    ev_bound_per_unit: float
     checkpoint_path: str | None
 
     def as_dict(self) -> dict[str, object]:
@@ -77,6 +81,8 @@ class CertificationResult:
             "expected_profit": self.expected_profit,
             "expected_bet": self.expected_bet,
             "lower_bound": self.lower_bound,
+            "upper_bound": self.upper_bound,
+            "ev_bound_per_unit": self.ev_bound_per_unit,
             "checkpoint_path": self.checkpoint_path,
         }
 
@@ -179,6 +185,33 @@ def read_checkpoint(path: Path) -> dict[str, CertifiedStateResult]:
     return state_by_key
 
 
+def conservative_ev_bound_per_unit(config: GameConfig) -> float:
+    """Return a deliberately wide per-unit bound for composition EV targets."""
+    maximum_wager_multiplier = 2 ** config.max_double_count
+    maximum_bonus_multiplier = 3.0
+    return maximum_wager_multiplier * maximum_bonus_multiplier
+
+
+def certification_status_from_file(path: str) -> dict[str, object]:
+    payload = json.loads(Path(path).read_text())
+    depth_results = payload.get("depth_results", [])
+    return {
+        "path": path,
+        "certified": bool(payload.get("certified")),
+        "complete": bool(payload.get("complete")),
+        "ev_target": payload.get("ev_target"),
+        "lower_bound": payload.get("lower_bound"),
+        "upper_bound": payload.get("upper_bound"),
+        "expected_profit": payload.get("expected_profit"),
+        "depth_count": len(depth_results),
+        "complete_depth_count": sum(1 for depth in depth_results if depth.get("complete")),
+        "processed_probability_min": min(
+            (float(depth.get("processed_probability", 0.0)) for depth in depth_results),
+            default=0.0,
+        ),
+    }
+
+
 def certify_count_strategy(
     config: GameConfig,
     count_system: CountSystem,
@@ -187,6 +220,7 @@ def certify_count_strategy(
     ev_target: CompositionEvTarget = "bounded-no-split-redouble-player",
     checkpoint_path: str | None = None,
     max_states: int | None = None,
+    ev_bound_per_unit: float | None = None,
 ) -> CertificationResult:
     """Compute exact composition-weighted EV for configured depth slices.
 
@@ -201,6 +235,8 @@ def certify_count_strategy(
         raise ValueError("depths must be inside the shoe")
     if max_states is not None and max_states < 1:
         raise ValueError("max_states must be positive")
+    if ev_bound_per_unit is not None and ev_bound_per_unit <= 0:
+        raise ValueError("ev_bound_per_unit must be positive")
 
     checkpoint = Path(checkpoint_path) if checkpoint_path else None
     state_by_key = read_checkpoint(checkpoint) if checkpoint else {}
@@ -210,7 +246,10 @@ def certify_count_strategy(
     depth_results: list[CertifiedDepthResult] = []
     total_expected_profit = 0.0
     total_expected_bet = 0.0
+    total_lower_bound = 0.0
+    total_upper_bound = 0.0
     complete = True
+    ev_bound = ev_bound_per_unit or conservative_ev_bound_per_unit(config)
 
     for depth in depths:
         processed_states: list[CertifiedStateResult] = []
@@ -255,31 +294,40 @@ def certify_count_strategy(
         processed_probability = sum(state.probability for state in processed_states)
         expected_profit = sum(state.contribution for state in processed_states)
         expected_bet = sum(state.probability * state.bet for state in processed_states)
-        lower_bound = expected_profit if depth_complete and math.isclose(processed_probability, 1.0, abs_tol=1e-12) else None
-        complete = complete and lower_bound is not None
+        remaining_probability = max(0.0, 1.0 - processed_probability)
+        depth_complete = depth_complete and math.isclose(processed_probability, 1.0, abs_tol=1e-12)
+        unprocessed_risk = remaining_probability * config.max_bet * ev_bound
+        lower_bound = expected_profit - unprocessed_risk
+        upper_bound = expected_profit + unprocessed_risk
+        complete = complete and depth_complete
         total_expected_profit += expected_profit / len(depths)
         total_expected_bet += expected_bet / len(depths)
+        total_lower_bound += lower_bound / len(depths)
+        total_upper_bound += upper_bound / len(depths)
         depth_results.append(
             CertifiedDepthResult(
                 cards_dealt=depth,
-                complete=lower_bound is not None,
+                complete=depth_complete,
                 state_count=len(processed_states),
                 processed_probability=processed_probability,
                 expected_profit=expected_profit,
                 expected_bet=expected_bet,
                 lower_bound=lower_bound,
+                upper_bound=upper_bound,
+                remaining_probability=remaining_probability,
             )
         )
 
-    lower_bound = total_expected_profit if complete else None
     return CertificationResult(
         method="EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION",
         ev_target=ev_target,
-        certified=lower_bound is not None and lower_bound > 0,
+        certified=total_lower_bound > 0,
         complete=complete,
         depth_results=tuple(depth_results),
         expected_profit=total_expected_profit,
         expected_bet=total_expected_bet,
-        lower_bound=lower_bound,
+        lower_bound=total_lower_bound,
+        upper_bound=total_upper_bound,
+        ev_bound_per_unit=ev_bound,
         checkpoint_path=str(checkpoint) if checkpoint else None,
     )

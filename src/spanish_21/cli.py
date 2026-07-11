@@ -9,7 +9,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 from spanish_21.candidates import bet_only_candidate_list, broad_index_candidate_list, fallback_count_system_list
-from spanish_21.certification import certify_count_strategy
+from spanish_21.certification import certification_status_from_file, certify_count_strategy
 from spanish_21.config import (
     ACE_HEAVY_COUNT_TAGS,
     ACE_NEUTRAL_COUNT_TAGS,
@@ -204,6 +204,7 @@ def main() -> None:
         action="store_true",
         help="Run exact checkpointed rank-composition certification for a saved candidate.",
     )
+    parser.add_argument("--certification-status", help="Summarize a saved certification JSON file and exit.")
     parser.add_argument(
         "--certify-depths",
         default="0,1,2",
@@ -211,6 +212,11 @@ def main() -> None:
     )
     parser.add_argument("--certify-checkpoint")
     parser.add_argument("--certify-max-states", type=int)
+    parser.add_argument(
+        "--certify-ev-bound",
+        type=float,
+        help="Conservative absolute EV bound per initial unit for incomplete certification intervals.",
+    )
     parser.add_argument("--candidate-file")
     parser.add_argument("--candidate-rank", type=int, default=1)
     parser.add_argument("--count-from-file", metavar="PATH",
@@ -278,6 +284,11 @@ def main() -> None:
             Path(argument.output_json).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
         return
 
+    if argument.certification_status:
+        payload = certification_status_from_file(argument.certification_status)
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        return
+
     if argument.certify_count:
         if not argument.candidate_file:
             raise ValueError("--certify-count requires --candidate-file")
@@ -296,6 +307,7 @@ def main() -> None:
             ev_target=argument.composition_ev_target,
             checkpoint_path=argument.certify_checkpoint,
             max_states=argument.certify_max_states,
+            ev_bound_per_unit=argument.certify_ev_bound,
         )
         payload = certification.as_dict()
         print(json.dumps(payload, indent=2, sort_keys=True))

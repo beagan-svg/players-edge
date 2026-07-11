@@ -1,7 +1,7 @@
 {
   "certified": false,
   "checkpoint_path": "results/certification-bounded-player-partial.jsonl",
-  "complete": false,
+  "complete": true,
   "depth_results": [
     {
       "cards_dealt": 0,
@@ -10,21 +10,27 @@
       "expected_profit": -0.08616025195145595,
       "lower_bound": -0.08616025195145595,
       "processed_probability": 1.0,
-      "state_count": 1
+      "remaining_probability": 0.0,
+      "state_count": 1,
+      "upper_bound": -0.08616025195145595
     },
     {
       "cards_dealt": 1,
-      "complete": false,
-      "expected_bet": 3.333333333333333,
-      "expected_profit": -0.05849012894470827,
-      "lower_bound": null,
-      "processed_probability": 0.6666666666666666,
-      "state_count": 8
+      "complete": true,
+      "expected_bet": 5.0,
+      "expected_profit": -0.08601458409242403,
+      "lower_bound": -0.08601458409242403,
+      "processed_probability": 1.0,
+      "remaining_probability": 0.0,
+      "state_count": 12,
+      "upper_bound": -0.08601458409242403
     }
   ],
+  "ev_bound_per_unit": 24.0,
   "ev_target": "bounded-no-split-redouble-player",
-  "expected_bet": 4.166666666666666,
-  "expected_profit": -0.07232519044808211,
-  "lower_bound": null,
-  "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION"
+  "expected_bet": 5.0,
+  "expected_profit": -0.08608741802193999,
+  "lower_bound": -0.08608741802193999,
+  "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION",
+  "upper_bound": -0.08608741802193999
 }

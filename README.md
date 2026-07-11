@@ -93,7 +93,10 @@ Certification is exact only for the stated domain: rank-composition states at
 the requested depths, weighted by hypergeometric probability, using the selected
 EV target. It returns `certified=false` unless enumeration is complete and the
 computed lower bound is positive. Use `--certify-max-states` to checkpoint long
-bounded-player runs without mislabeling partial work as proof.
+bounded-player runs without mislabeling partial work as proof. Partial runs also
+return conservative lower and upper bounds over unprocessed state probability;
+override the default wide bound with `--certify-ev-bound` only when the selected
+EV target has a separately justified tighter absolute bound.
 
 ## Development
 

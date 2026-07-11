@@ -10,7 +10,9 @@
       "expected_profit": -1.1009907080826078,
       "lower_bound": -1.1009907080826078,
       "processed_probability": 1.0,
-      "state_count": 1
+      "remaining_probability": 0.0,
+      "state_count": 1,
+      "upper_bound": -1.1009907080826078
     },
     {
       "cards_dealt": 1,
@@ -19,7 +21,9 @@
       "expected_profit": -1.1009851201782017,
       "lower_bound": -1.1009851201782017,
       "processed_probability": 1.0,
-      "state_count": 12
+      "remaining_probability": 0.0,
+      "state_count": 12,
+      "upper_bound": -1.1009851201782017
     },
     {
       "cards_dealt": 2,
@@ -28,12 +32,16 @@
       "expected_profit": -1.1233511602518358,
       "lower_bound": -1.1233511602518358,
       "processed_probability": 1.0,
-      "state_count": 78
+      "remaining_probability": 0.0,
+      "state_count": 78,
+      "upper_bound": -1.1233511602518358
     }
   ],
+  "ev_bound_per_unit": 24.0,
   "ev_target": "standing-grid",
   "expected_bet": 5.034286378428638,
   "expected_profit": -1.1084423295042152,
   "lower_bound": -1.1084423295042152,
-  "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION"
+  "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION",
+  "upper_bound": -1.1084423295042152
 }
