@@ -115,7 +115,7 @@ class SimulatorTest(unittest.TestCase):
             self.assertEqual(sum(card.suit == suit for card in shoe), 24)
 
     def test_true_count_rounding_is_explicit(self) -> None:
-        state = {"running_count": -1.6, "cards_seen": 0.0, "cards_dealt": 240.0}
+        state = {"running_count": -1.6, "cards_seen": 0.0, "cards_dealt": 201.0}
         self.assertEqual(true_count(state, GameConfig(true_count_rounding="floor")), -2)
         self.assertEqual(true_count(state, GameConfig(true_count_rounding="truncate")), -1)
         state["running_count"] = 1.6

@@ -146,7 +146,7 @@ def _dealer_tail_distribution(card_tuple: tuple[str, ...], dealer_hits_soft_17: 
 
 
 @cache
-def dealer_outcome_distribution(
+def infinite_deck_dealer_outcome_distribution(
     dealer_card: str,
     dealer_hits_soft_17: bool,
     peek_no_blackjack: bool = False,
@@ -167,6 +167,9 @@ def dealer_outcome_distribution(
         for outcome, probability in _dealer_tail_distribution(tuple(sorted((dealer_card, hole_rank))), dealer_hits_soft_17):
             outcome_by_total[outcome] = outcome_by_total.get(outcome, 0.0) + probability / len(hole_rank_list)
     return tuple(sorted(outcome_by_total.items()))
+
+
+dealer_outcome_distribution = infinite_deck_dealer_outcome_distribution
 
 
 def stand_ev(
@@ -195,7 +198,7 @@ def stand_ev(
         return (1 - dealer_blackjack_probability) * win_value + dealer_blackjack_probability * blackjack_loss
 
     expected_value = 0.0
-    for dealer_total, probability in dealer_outcome_distribution(
+    for dealer_total, probability in infinite_deck_dealer_outcome_distribution(
         card_rank(dealer_card), config.dealer_hits_soft_17, peek_no_blackjack
     ):
         if dealer_total == DEALER_BLACKJACK:

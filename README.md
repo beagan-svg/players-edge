@@ -44,6 +44,17 @@ PYTHONPATH=src python3 -m spanish_21.index_solver \
   --minimum-occurrences 500 --output-json index-discovery.json
 ```
 
+Derive a first finite-shoe count proxy from exact standing-hand EOR:
+
+```bash
+PYTHONPATH=src python3 -m spanish_21.cli \
+  --derive-count --derived-count-level 3 --output-json derived-count.json
+```
+
+The derivation path is intentionally labeled as a standing-EV proxy. It is
+finite-shoe and exact for the dealer/standing subproblem, but it is not yet a
+full hit/double/split composition-dependent count optimizer.
+
 ## Development
 
 The runtime uses only the Python standard library. Install developer tools with:
@@ -75,6 +86,8 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 | --- | --- |
 | `spanish_21.config` | Validated game, search, and count-system configuration. |
 | `spanish_21.simulator` | Finite-shoe game engine and deterministic session simulation. |
+| `spanish_21.exact` | Exact finite-shoe dealer recursion and standing-hand EV components. |
+| `spanish_21.derivation` | EV/EOR-derived count proxy generation. |
 | `spanish_21.candidates` | Count, bet-ramp, index-sheet, and strategy candidate builders. |
 | `spanish_21.search` | Candidate scoring and staged-search orchestration. |
 | `spanish_21.index_solver` | Paired initial-action index discovery. |

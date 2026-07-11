@@ -19,6 +19,7 @@ from spanish_21.config import (
     GameConfig,
     SearchConfig,
 )
+from spanish_21.derivation import derive_count_from_exact_standing_eor
 from spanish_21.search import (
     search_strategies,
     staged_comprehensive_index_sweep,
@@ -175,6 +176,12 @@ def main() -> None:
     parser.add_argument("--staged-comprehensive-index-sweep", action="store_true")
     parser.add_argument("--staged-count-sweep", action="store_true")
     parser.add_argument("--staged-joint-count-sweep", action="store_true")
+    parser.add_argument(
+        "--derive-count",
+        action="store_true",
+        help="Derive an exact finite-shoe standing-EOR count proxy and exit.",
+    )
+    parser.add_argument("--derived-count-level", type=int, default=3)
     parser.add_argument("--compare-spread-only", action="store_true")
     parser.add_argument("--compare-index-components", action="store_true")
     parser.add_argument("--candidate-file")
@@ -235,6 +242,14 @@ def main() -> None:
     print(f"search_config={json.dumps(asdict(search_config), sort_keys=True)}")
     if not game_config.enforce_bankroll:
         print("risk_note=ruin and bankroll-loss rates require --enforce-bankroll; drawdowns still describe round-end profit paths")
+
+    if argument.derive_count:
+        derived = derive_count_from_exact_standing_eor(game_config, argument.derived_count_level)
+        payload = derived.as_dict()
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        if argument.output_json:
+            Path(argument.output_json).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+        return
 
     if argument.compare_rules:
         if not argument.candidate_file:
