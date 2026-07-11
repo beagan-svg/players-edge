@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
+from typing import Literal
 
 from spanish_21.config import GameConfig
 from spanish_21.derivation import exact_standing_grid_ev
 from spanish_21.exact import RankCounts, fresh_rank_counts, remove_rank, total_cards
+from spanish_21.player_ev import exact_no_split_player_grid_ev
 from spanish_21.simulator import RANK_LIST
+
+CompositionEvTarget = Literal["standing-grid", "bounded-no-split-player"]
 
 
 @dataclass(frozen=True)
@@ -34,6 +38,14 @@ class CompositionTarget:
         }
 
 
+def composition_ev(config: GameConfig, rank_counts: RankCounts, ev_target: CompositionEvTarget) -> float:
+    if ev_target == "standing-grid":
+        return exact_standing_grid_ev(config, rank_counts)
+    if ev_target == "bounded-no-split-player":
+        return exact_no_split_player_grid_ev(config, rank_counts)
+    raise ValueError(f"unknown composition EV target: {ev_target}")
+
+
 def shuffled_rank_shoe(config: GameConfig, random_source: random.Random) -> list[str]:
     rank_list = [rank for rank in RANK_LIST for _ in range(config.deck_count * 4)]
     random_source.shuffle(rank_list)
@@ -51,17 +63,19 @@ def reachable_composition_targets(
     config: GameConfig,
     sample_count: int,
     seed: int,
+    ev_target: CompositionEvTarget = "standing-grid",
 ) -> tuple[CompositionTarget, ...]:
-    """Generate deterministic reachable compositions and exact standing-grid EVs."""
+    """Generate deterministic reachable compositions and EV estimates."""
     if sample_count < 1:
         raise ValueError("sample_count must be positive")
     random_source = random.Random(seed)
     max_cards_dealt = int(config.deck_count * 48 * config.penetration)
+    full_counts = fresh_rank_counts(config.deck_count)
     targets = [
         CompositionTarget(
-            fresh_rank_counts(config.deck_count),
+            full_counts,
             0,
-            exact_standing_grid_ev(config, fresh_rank_counts(config.deck_count)),
+            composition_ev(config, full_counts, ev_target),
         )
     ]
     for _ in range(sample_count - 1):
@@ -72,8 +86,7 @@ def reachable_composition_targets(
             CompositionTarget(
                 rank_counts,
                 cards_dealt,
-                exact_standing_grid_ev(config, rank_counts),
+                composition_ev(config, rank_counts, ev_target),
             )
         )
     return tuple(targets)
-

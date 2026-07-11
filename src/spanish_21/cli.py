@@ -189,6 +189,11 @@ def main() -> None:
         help="Exhaustively optimize normalized tag vectors against exact standing EOR.",
     )
     parser.add_argument("--tag-target", choices=["eor", "composition"], default="composition")
+    parser.add_argument(
+        "--composition-ev-target",
+        choices=["standing-grid", "bounded-no-split-player"],
+        default="bounded-no-split-player",
+    )
     parser.add_argument("--tag-level", type=int, default=1)
     parser.add_argument("--composition-samples", type=int, default=80)
     parser.add_argument("--compare-spread-only", action="store_true")
@@ -274,6 +279,7 @@ def main() -> None:
                 finalist_count=argument.finalists,
                 sample_count=argument.composition_samples,
                 seed=argument.seed,
+                ev_target=argument.composition_ev_target,
             )
         payload = tag_search_result.as_dict()
         print(json.dumps(payload, indent=2, sort_keys=True))

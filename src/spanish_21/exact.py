@@ -12,7 +12,14 @@ from __future__ import annotations
 from functools import cache
 
 from spanish_21.config import GameConfig
-from spanish_21.simulator import DEALER_BLACKJACK, RANK_LIST, hand_value, is_blackjack
+from spanish_21.simulator import (
+    DEALER_BLACKJACK,
+    RANK_LIST,
+    hand_value,
+    is_blackjack,
+    is_rank_bonus_21,
+    rank_bonus_multiplier,
+)
 
 RankCounts = tuple[int, ...]
 OutcomeDistribution = tuple[tuple[int, float], ...]
@@ -147,6 +154,10 @@ def exact_stand_ev(
     if is_blackjack(player_cards):
         return bet * 1.5
     if player_total == 21:
+        if is_rank_bonus_21(player_cards):
+            return bet * rank_bonus_multiplier(player_cards)
+        if len(player_cards) >= 5:
+            return bet * (3.0 if len(player_cards) >= 7 else 2.0 if len(player_cards) == 6 else 1.5)
         return bet
 
     ev = 0.0

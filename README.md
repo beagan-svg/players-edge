@@ -61,17 +61,19 @@ composition EV targets:
 ```bash
 PYTHONPATH=src python3 -m spanish_21.cli \
   --optimize-tags --tag-target composition --tag-level 1 \
+  --composition-ev-target bounded-no-split-player \
   --composition-samples 80 --finalists 20 --output-json tag-search.json
 ```
 
 This is the first brute-force tag search layer. It searches all normalized
 `-1, 0, +1` rank-tag combinations, orients sign so higher count means higher
 player EOR, and reports fit metrics plus finalists. The composition target is
-currently exact standing-grid EV over reachable dealt shoes; it is designed so
-the EV estimator can later be upgraded to full hit/double/split EV without
-rewriting the optimizer. Use `--tag-target eor` for the narrower rank EOR fit.
-Wider tag levels should be added with staged pruning rather than naive full
-enumeration.
+currently a bounded no-split finite-shoe player EV proxy with hit, stand,
+double, and surrender. Use `--composition-ev-target standing-grid` for the
+cheaper dealer/standing-only target, or `--tag-target eor` for the narrower rank
+EOR fit. The target interface is designed so full hit/double/split EV can replace
+the proxy without rewriting the optimizer. Wider tag levels should be added with
+staged pruning rather than naive full enumeration.
 
 ## Development
 
@@ -106,6 +108,7 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 | `spanish_21.simulator` | Finite-shoe game engine and deterministic session simulation. |
 | `spanish_21.compositions` | Reachable composition generation and EV target records. |
 | `spanish_21.exact` | Exact finite-shoe dealer recursion and standing-hand EV components. |
+| `spanish_21.player_ev` | Bounded no-split finite-shoe player EV target. |
 | `spanish_21.derivation` | EV/EOR-derived count proxy generation. |
 | `spanish_21.tag_optimizer` | Brute-force normalized tag search against EV-derived targets. |
 | `spanish_21.candidates` | Count, bet-ramp, index-sheet, and strategy candidate builders. |

@@ -13,3 +13,5 @@ phase*.json
 combined-all-indices.json
 validated_index_candidates.json
 USEFUL_INDEX_CANDIDATE.json
+
+.DS_Store

@@ -7,7 +7,7 @@ import math
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from spanish_21.compositions import CompositionTarget, reachable_composition_targets
+from spanish_21.compositions import CompositionEvTarget, CompositionTarget, reachable_composition_targets
 from spanish_21.config import GameConfig
 from spanish_21.derivation import exact_standing_eor
 from spanish_21.simulator import RANK_LIST
@@ -235,11 +235,12 @@ def brute_force_composition_tag_search(
     finalist_count: int = 20,
     sample_count: int = 80,
     seed: int = 21,
+    ev_target: CompositionEvTarget = "standing-grid",
 ) -> TagSearchResult:
     """Exhaustively search normalized tags against reachable composition EV targets."""
     if finalist_count < 1:
         raise ValueError("finalist_count must be positive")
-    targets = reachable_composition_targets(config, sample_count, seed)
+    targets = reachable_composition_targets(config, sample_count, seed, ev_target)
     target_ev = tuple(target.ev for target in targets)
     eor_by_rank = exact_standing_eor(config)
     sign_target = tuple(eor_by_rank[rank] for rank in RANK_LIST)
@@ -261,11 +262,12 @@ def brute_force_composition_tag_search(
         del finalists[finalist_count:]
 
     return TagSearchResult(
-        method="EXHAUSTIVE_NORMALIZED_TAG_SEARCH_OVER_REACHABLE_COMPOSITION_STANDING_EV",
+        method="EXHAUSTIVE_NORMALIZED_TAG_SEARCH_OVER_REACHABLE_COMPOSITION_EV",
         tag_level=tag_level,
         candidate_count=candidate_count,
         target_summary={
-            "kind": "reachable_composition_exact_standing_grid_ev",
+            "kind": "reachable_composition_ev",
+            "ev_target": ev_target,
             "sample_count": len(targets),
             "seed": seed,
             "min_cards_dealt": min(target.cards_dealt for target in targets),

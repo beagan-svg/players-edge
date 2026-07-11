@@ -2,6 +2,7 @@ import unittest
 
 from spanish_21.compositions import (
     composition_after_dealing,
+    composition_ev,
     reachable_composition_targets,
     shuffled_rank_shoe,
 )
@@ -34,6 +35,13 @@ class CompositionTargetTest(unittest.TestCase):
         for target in first:
             self.assertEqual(target.cards_remaining + target.cards_dealt, 48)
             self.assertIsInstance(target.ev, float)
+
+    def test_ev_target_is_selectable(self) -> None:
+        config = GameConfig(deck_count=1)
+        counts = composition_after_dealing(config, ("A", "2", "K"))
+        standing = composition_ev(config, counts, "standing-grid")
+        player = composition_ev(config, counts, "bounded-no-split-player")
+        self.assertNotEqual(standing, player)
 
 
 if __name__ == "__main__":
