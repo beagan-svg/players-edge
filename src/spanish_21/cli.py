@@ -29,6 +29,7 @@ from spanish_21.search import (
     staged_search,
     validate_candidate,
 )
+from spanish_21.tag_optimizer import brute_force_eor_tag_search
 
 
 def candidate_to_dict(candidate) -> dict:
@@ -182,6 +183,12 @@ def main() -> None:
         help="Derive an exact finite-shoe standing-EOR count proxy and exit.",
     )
     parser.add_argument("--derived-count-level", type=int, default=3)
+    parser.add_argument(
+        "--optimize-tags",
+        action="store_true",
+        help="Exhaustively optimize normalized tag vectors against exact standing EOR.",
+    )
+    parser.add_argument("--tag-level", type=int, default=1)
     parser.add_argument("--compare-spread-only", action="store_true")
     parser.add_argument("--compare-index-components", action="store_true")
     parser.add_argument("--candidate-file")
@@ -246,6 +253,18 @@ def main() -> None:
     if argument.derive_count:
         derived = derive_count_from_exact_standing_eor(game_config, argument.derived_count_level)
         payload = derived.as_dict()
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        if argument.output_json:
+            Path(argument.output_json).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+        return
+
+    if argument.optimize_tags:
+        tag_search_result = brute_force_eor_tag_search(
+            game_config,
+            tag_level=argument.tag_level,
+            finalist_count=argument.finalists,
+        )
+        payload = tag_search_result.as_dict()
         print(json.dumps(payload, indent=2, sort_keys=True))
         if argument.output_json:
             Path(argument.output_json).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")

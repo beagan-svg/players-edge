@@ -10,6 +10,7 @@ from unittest.mock import patch
 from spanish_21 import candidates, cli, search
 from spanish_21.config import CountSystem
 from spanish_21.simulator import SessionResult, StrategyCandidate
+from spanish_21.tag_optimizer import TagCandidateScore, TagSearchResult
 
 CANDIDATE = StrategyCandidate("cli-test", ((-99, 5),), {})
 SCORE = search.CandidateScore(CANDIDATE, 2.5, 0.5, [2.5])
@@ -40,6 +41,24 @@ class CliTest(unittest.TestCase):
             self.assertIn("average_profit", self.run_cli("--staged-count-sweep"))
         with patch.object(cli, "staged_joint_count_search", return_value=count_result):
             self.assertIn("average_profit", self.run_cli("--staged-joint-count-sweep"))
+
+    def test_optimize_tags_output_mode(self) -> None:
+        score = TagCandidateScore(
+            tags=dict.fromkeys("A23456789JQK", 0),
+            mse=0.0,
+            mae=0.0,
+            correlation=1.0,
+            ev_captured=1.0,
+            slope=1.0,
+            intercept=0.0,
+            balanced=True,
+            initial_running_count=0,
+        )
+        result = TagSearchResult("test-search", 1, 1, {}, score, (score,))
+        with patch.object(cli, "brute_force_eor_tag_search", return_value=result):
+            output = self.run_cli("--optimize-tags", "--tag-level", "1", "--finalists", "1")
+        self.assertIn("test-search", output)
+        self.assertIn("candidate_count", output)
 
     def test_every_strategy_dispatch_mode(self) -> None:
         direct_mode_list = [

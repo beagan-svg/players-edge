@@ -55,6 +55,19 @@ The derivation path is intentionally labeled as a standing-EV proxy. It is
 finite-shoe and exact for the dealer/standing subproblem, but it is not yet a
 full hit/double/split composition-dependent count optimizer.
 
+Exhaustively optimize normalized level-one tag vectors against that same exact
+standing-EOR target:
+
+```bash
+PYTHONPATH=src python3 -m spanish_21.cli \
+  --optimize-tags --tag-level 1 --finalists 20 --output-json tag-search.json
+```
+
+This is the first brute-force tag search layer. It searches all normalized
+`-1, 0, +1` rank-tag combinations, orients sign so higher count means higher
+player EOR, and reports fit metrics plus finalists. Wider levels should be
+added with staged pruning rather than naive full enumeration.
+
 ## Development
 
 The runtime uses only the Python standard library. Install developer tools with:
@@ -88,6 +101,7 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 | `spanish_21.simulator` | Finite-shoe game engine and deterministic session simulation. |
 | `spanish_21.exact` | Exact finite-shoe dealer recursion and standing-hand EV components. |
 | `spanish_21.derivation` | EV/EOR-derived count proxy generation. |
+| `spanish_21.tag_optimizer` | Brute-force normalized tag search against EV-derived targets. |
 | `spanish_21.candidates` | Count, bet-ramp, index-sheet, and strategy candidate builders. |
 | `spanish_21.search` | Candidate scoring and staged-search orchestration. |
 | `spanish_21.index_solver` | Paired initial-action index discovery. |
