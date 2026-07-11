@@ -11,21 +11,22 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from functools import cache
 
 from spanish_21.config import CountSystem, GameConfig
 from spanish_21.exact import exact_stand_ev, fresh_rank_counts, remove_rank
 from spanish_21.simulator import RANK_LIST
 
-HARD_STAND_HAND_BY_TOTAL = {
-    12: ("K", "2"),
-    13: ("K", "3"),
-    14: ("K", "4"),
-    15: ("K", "5"),
-    16: ("K", "6"),
-    17: ("K", "7"),
-    18: ("K", "8"),
-    19: ("K", "9"),
-    20: ("K", "Q"),
+HARD_STAND_HANDS_BY_TOTAL = {
+    12: (("K", "2"), ("9", "3"), ("7", "5")),
+    13: (("K", "3"), ("9", "4"), ("7", "6")),
+    14: (("K", "4"), ("9", "5"), ("8", "6")),
+    15: (("K", "5"), ("9", "6"), ("8", "7")),
+    16: (("K", "6"), ("9", "7"), ("8", "8")),
+    17: (("K", "7"), ("9", "8")),
+    18: (("K", "8"), ("9", "9")),
+    19: (("K", "9"), ("Q", "9")),
+    20: (("K", "Q"), ("J", "Q")),
 }
 
 
@@ -54,26 +55,29 @@ def _remove_visible_cards(rank_counts: tuple[int, ...], cards: tuple[str, ...]) 
     return next_counts
 
 
+@cache
 def exact_standing_grid_ev(config: GameConfig, base_counts: tuple[int, ...]) -> float:
     """Average exact stand EV over a fixed hard-total/upcard grid."""
     ev_list = []
-    for player_cards in HARD_STAND_HAND_BY_TOTAL.values():
-        for dealer_upcard in RANK_LIST:
-            visible_cards = (*player_cards, dealer_upcard)
-            try:
-                counts = _remove_visible_cards(base_counts, visible_cards)
-            except ValueError:
-                continue
-            ev_list.append(
-                exact_stand_ev(
-                    player_cards,
-                    dealer_upcard,
-                    counts,
-                    1.0,
-                    config,
-                    peek_no_blackjack=config.dealer_peeks and dealer_upcard in {"A", "J", "Q", "K"},
+    for hand_list in HARD_STAND_HANDS_BY_TOTAL.values():
+        for player_cards in hand_list:
+            for dealer_upcard in RANK_LIST:
+                visible_cards = (*player_cards, dealer_upcard)
+                try:
+                    counts = _remove_visible_cards(base_counts, visible_cards)
+                except ValueError:
+                    continue
+                ev_list.append(
+                    exact_stand_ev(
+                        player_cards,
+                        dealer_upcard,
+                        counts,
+                        1.0,
+                        config,
+                        peek_no_blackjack=config.dealer_peeks
+                        and dealer_upcard in {"A", "J", "Q", "K"},
+                    )
                 )
-            )
     if not ev_list:
         raise ValueError("standing EV grid produced no states")
     return sum(ev_list) / len(ev_list)

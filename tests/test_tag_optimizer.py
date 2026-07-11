@@ -3,6 +3,7 @@ import unittest
 from spanish_21.config import GameConfig
 from spanish_21.simulator import RANK_LIST
 from spanish_21.tag_optimizer import (
+    brute_force_composition_tag_search,
     brute_force_eor_tag_search,
     normalize_tag_vector,
     score_tag_vector,
@@ -33,6 +34,19 @@ class TagOptimizerTest(unittest.TestCase):
         self.assertEqual(len(first.finalists), 5)
         self.assertEqual(set(first.best.tags), set(RANK_LIST))
         self.assertGreater(first.best.ev_captured, 0.0)
+
+    def test_composition_score_tracks_removed_count_signal(self) -> None:
+        result = brute_force_composition_tag_search(
+            GameConfig(deck_count=1),
+            tag_level=1,
+            finalist_count=3,
+            sample_count=8,
+            seed=7,
+        )
+        self.assertEqual(result.candidate_count, (3 ** len(RANK_LIST) - 1) // 2)
+        self.assertEqual(result.target_summary["kind"], "reachable_composition_exact_standing_grid_ev")
+        self.assertEqual(len(result.finalists), 3)
+        self.assertGreaterEqual(result.best.ev_captured, 0.0)
 
 
 if __name__ == "__main__":

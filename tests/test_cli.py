@@ -55,8 +55,20 @@ class CliTest(unittest.TestCase):
             initial_running_count=0,
         )
         result = TagSearchResult("test-search", 1, 1, {}, score, (score,))
-        with patch.object(cli, "brute_force_eor_tag_search", return_value=result):
+        with patch.object(cli, "brute_force_composition_tag_search", return_value=result):
             output = self.run_cli("--optimize-tags", "--tag-level", "1", "--finalists", "1")
+        self.assertIn("test-search", output)
+        self.assertIn("candidate_count", output)
+        with patch.object(cli, "brute_force_eor_tag_search", return_value=result):
+            output = self.run_cli(
+                "--optimize-tags",
+                "--tag-target",
+                "eor",
+                "--tag-level",
+                "1",
+                "--finalists",
+                "1",
+            )
         self.assertIn("test-search", output)
         self.assertIn("candidate_count", output)
 

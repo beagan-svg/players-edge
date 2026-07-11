@@ -29,7 +29,7 @@ from spanish_21.search import (
     staged_search,
     validate_candidate,
 )
-from spanish_21.tag_optimizer import brute_force_eor_tag_search
+from spanish_21.tag_optimizer import brute_force_composition_tag_search, brute_force_eor_tag_search
 
 
 def candidate_to_dict(candidate) -> dict:
@@ -188,7 +188,9 @@ def main() -> None:
         action="store_true",
         help="Exhaustively optimize normalized tag vectors against exact standing EOR.",
     )
+    parser.add_argument("--tag-target", choices=["eor", "composition"], default="composition")
     parser.add_argument("--tag-level", type=int, default=1)
+    parser.add_argument("--composition-samples", type=int, default=80)
     parser.add_argument("--compare-spread-only", action="store_true")
     parser.add_argument("--compare-index-components", action="store_true")
     parser.add_argument("--candidate-file")
@@ -259,11 +261,20 @@ def main() -> None:
         return
 
     if argument.optimize_tags:
-        tag_search_result = brute_force_eor_tag_search(
-            game_config,
-            tag_level=argument.tag_level,
-            finalist_count=argument.finalists,
-        )
+        if argument.tag_target == "eor":
+            tag_search_result = brute_force_eor_tag_search(
+                game_config,
+                tag_level=argument.tag_level,
+                finalist_count=argument.finalists,
+            )
+        else:
+            tag_search_result = brute_force_composition_tag_search(
+                game_config,
+                tag_level=argument.tag_level,
+                finalist_count=argument.finalists,
+                sample_count=argument.composition_samples,
+                seed=argument.seed,
+            )
         payload = tag_search_result.as_dict()
         print(json.dumps(payload, indent=2, sort_keys=True))
         if argument.output_json:

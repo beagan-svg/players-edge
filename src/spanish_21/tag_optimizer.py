@@ -7,6 +7,7 @@ import math
 from collections.abc import Iterator
 from dataclasses import dataclass
 
+from spanish_21.compositions import CompositionTarget, reachable_composition_targets
 from spanish_21.config import GameConfig
 from spanish_21.derivation import exact_standing_eor
 from spanish_21.simulator import RANK_LIST
@@ -43,7 +44,7 @@ class TagSearchResult:
     method: str
     tag_level: int
     candidate_count: int
-    eor_by_rank: dict[str, float]
+    target_summary: dict[str, object]
     best: TagCandidateScore
     finalists: tuple[TagCandidateScore, ...]
 
@@ -52,7 +53,7 @@ class TagSearchResult:
             "method": self.method,
             "tag_level": self.tag_level,
             "candidate_count": self.candidate_count,
-            "eor_by_rank": self.eor_by_rank,
+            "target_summary": self.target_summary,
             "best": self.best.as_dict(),
             "finalists": [candidate.as_dict() for candidate in self.finalists],
         }
@@ -134,6 +135,57 @@ def score_tag_vector(
     )
 
 
+def _linear_fit(signal: tuple[float, ...], target: tuple[float, ...]) -> tuple[float, float]:
+    signal_centered = _center(signal)
+    target_centered = _center(target)
+    signal_var = _dot(signal_centered, signal_centered)
+    slope = _dot(signal_centered, target_centered) / signal_var if signal_var else 0.0
+    intercept = sum(target) / len(target) - slope * sum(signal) / len(signal)
+    return intercept, slope
+
+
+def score_tag_vector_on_compositions(
+    tags: tuple[int, ...],
+    targets: tuple[CompositionTarget, ...],
+    config: GameConfig,
+) -> TagCandidateScore:
+    """Score tags by linear fit from removed-card count signal to composition EV."""
+    tag_map = dict(zip(RANK_LIST, tags, strict=True))
+    signal = tuple(
+        float(sum(tag * removed for tag, removed in zip(tags, target.removed_counts(config.deck_count), strict=True)))
+        for target in targets
+    )
+    y = tuple(target.ev for target in targets)
+    intercept, slope = _linear_fit(signal, y)
+    prediction = tuple(intercept + slope * value for value in signal)
+    errors = tuple(predicted - actual for predicted, actual in zip(prediction, y, strict=True))
+    mse = sum(error * error for error in errors) / len(errors)
+    mae = sum(abs(error) for error in errors) / len(errors)
+    signal_centered = _center(signal)
+    y_centered = _center(y)
+    signal_var = _dot(signal_centered, signal_centered)
+    y_var = _dot(y_centered, y_centered)
+    correlation = (
+        _dot(signal_centered, y_centered) / (signal_var * y_var) ** 0.5
+        if signal_var and y_var
+        else 0.0
+    )
+    ev_captured = 1.0 - mse / (y_var / len(y)) if y_var else 0.0
+    balanced = sum(tag_map[rank] * 4 for rank in RANK_LIST) == 0
+    initial_running_count = -sum(tag_map[rank] * config.deck_count * 4 for rank in RANK_LIST)
+    return TagCandidateScore(
+        tags=tag_map,
+        mse=mse,
+        mae=mae,
+        correlation=correlation,
+        ev_captured=ev_captured,
+        slope=slope,
+        intercept=intercept,
+        balanced=balanced,
+        initial_running_count=initial_running_count,
+    )
+
+
 def exhaustive_tag_vectors(tag_level: int) -> Iterator[tuple[int, ...]]:
     if tag_level < 1:
         raise ValueError("tag_level must be positive")
@@ -171,7 +223,56 @@ def brute_force_eor_tag_search(
         method="EXHAUSTIVE_NORMALIZED_TAG_SEARCH_OVER_EXACT_STANDING_EOR",
         tag_level=tag_level,
         candidate_count=candidate_count,
-        eor_by_rank=eor_by_rank,
+        target_summary={"kind": "exact_standing_eor", "eor_by_rank": eor_by_rank},
+        best=finalists[0],
+        finalists=tuple(finalists),
+    )
+
+
+def brute_force_composition_tag_search(
+    config: GameConfig,
+    tag_level: int = 1,
+    finalist_count: int = 20,
+    sample_count: int = 80,
+    seed: int = 21,
+) -> TagSearchResult:
+    """Exhaustively search normalized tags against reachable composition EV targets."""
+    if finalist_count < 1:
+        raise ValueError("finalist_count must be positive")
+    targets = reachable_composition_targets(config, sample_count, seed)
+    target_ev = tuple(target.ev for target in targets)
+    eor_by_rank = exact_standing_eor(config)
+    sign_target = tuple(eor_by_rank[rank] for rank in RANK_LIST)
+    seen: set[tuple[int, ...]] = set()
+    finalists: list[TagCandidateScore] = []
+    candidate_count = 0
+
+    for raw_tags in exhaustive_tag_vectors(tag_level):
+        if all(tag == 0 for tag in raw_tags):
+            continue
+        normalized = normalize_tag_vector(raw_tags, sign_target)
+        if normalized in seen:
+            continue
+        seen.add(normalized)
+        candidate_count += 1
+        score = score_tag_vector_on_compositions(normalized, targets, config)
+        finalists.append(score)
+        finalists.sort(key=lambda item: (item.ev_captured, -item.mse, item.correlation), reverse=True)
+        del finalists[finalist_count:]
+
+    return TagSearchResult(
+        method="EXHAUSTIVE_NORMALIZED_TAG_SEARCH_OVER_REACHABLE_COMPOSITION_STANDING_EV",
+        tag_level=tag_level,
+        candidate_count=candidate_count,
+        target_summary={
+            "kind": "reachable_composition_exact_standing_grid_ev",
+            "sample_count": len(targets),
+            "seed": seed,
+            "min_cards_dealt": min(target.cards_dealt for target in targets),
+            "max_cards_dealt": max(target.cards_dealt for target in targets),
+            "ev_min": min(target_ev),
+            "ev_max": max(target_ev),
+        },
         best=finalists[0],
         finalists=tuple(finalists),
     )
