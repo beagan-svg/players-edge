@@ -1,0 +1,14 @@
+{
+  "bucket_results": [],
+  "certified": false,
+  "checkpoint_path": null,
+  "complete": false,
+  "depths": [
+    0
+  ],
+  "ev_target": "bounded-split-redouble-player",
+  "expected_profit_at_min_bet": 0.0,
+  "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+  "positive_true_counts": [],
+  "recommended_ramp": null
+}

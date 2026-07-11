@@ -9,7 +9,12 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 from spanish_21.candidates import bet_only_candidate_list, broad_index_candidate_list, fallback_count_system_list
-from spanish_21.certification import certification_status_from_file, certify_count_strategy
+from spanish_21.certification import (
+    certification_status_from_file,
+    certify_count_strategy,
+    certify_true_count_buckets,
+    search_bucket_counts_from_checkpoint,
+)
 from spanish_21.certified_search import (
     certification_aware_search,
     certified_search_status,
@@ -212,6 +217,16 @@ def main() -> None:
         action="store_true",
         help="Run exact checkpointed rank-composition certification for a saved candidate.",
     )
+    parser.add_argument(
+        "--certify-count-buckets",
+        action="store_true",
+        help="Certify exact true-count EV buckets for a saved or selected count system.",
+    )
+    parser.add_argument(
+        "--search-certified-buckets",
+        action="store_true",
+        help="Search tag systems against an existing true-count bucket checkpoint.",
+    )
     parser.add_argument("--certification-status", help="Summarize a saved certification JSON file and exit.")
     parser.add_argument(
         "--certified-search",
@@ -242,7 +257,9 @@ def main() -> None:
         help="Semicolon-separated depth stages, e.g. 0,1;2,4;8.",
     )
     parser.add_argument("--certify-checkpoint")
+    parser.add_argument("--bucket-search-checkpoint")
     parser.add_argument("--certify-max-states", type=int)
+    parser.add_argument("--bucket-search-max-counts", type=int)
     parser.add_argument("--certify-max-seconds", type=float)
     parser.add_argument("--certify-state-timeout", type=float)
     parser.add_argument(
@@ -410,6 +427,43 @@ def main() -> None:
             state_timeout_seconds=argument.certify_state_timeout,
         )
         payload = certification.as_dict()
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        if argument.output_json:
+            Path(argument.output_json).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+        return
+
+    if argument.certify_count_buckets:
+        depths = tuple(int(item.strip()) for item in argument.certify_depths.split(",") if item.strip())
+        count_system = count_system_list[0]
+        bucket_certification = certify_true_count_buckets(
+            game_config,
+            count_system,
+            depths,
+            ev_target=argument.composition_ev_target,
+            checkpoint_path=argument.certify_checkpoint,
+            max_states=argument.certify_max_states,
+            ev_bound_per_unit=argument.certify_ev_bound,
+            max_seconds=argument.certify_max_seconds,
+            state_timeout_seconds=argument.certify_state_timeout,
+        )
+        payload = bucket_certification.as_dict()
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        if argument.output_json:
+            Path(argument.output_json).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+        return
+
+    if argument.search_certified_buckets:
+        if not argument.bucket_search_checkpoint:
+            raise ValueError("--search-certified-buckets requires --bucket-search-checkpoint")
+        bucket_search_result = search_bucket_counts_from_checkpoint(
+            game_config,
+            argument.bucket_search_checkpoint,
+            argument.tag_level,
+            argument.finalists,
+            max_counts=argument.bucket_search_max_counts,
+            ev_target=argument.composition_ev_target,
+        )
+        payload = bucket_search_result.as_dict()
         print(json.dumps(payload, indent=2, sort_keys=True))
         if argument.output_json:
             Path(argument.output_json).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")

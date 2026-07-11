@@ -89,6 +89,83 @@ class CertificationResult:
         }
 
 
+@dataclass(frozen=True)
+class CertifiedBucketResult:
+    true_count: int
+    complete: bool
+    state_count: int
+    probability: float
+    expected_ev_per_unit: float
+    conditional_ev_per_unit: float
+    lower_bound_per_unit: float
+    upper_bound_per_unit: float
+
+    def as_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class BucketCertificationResult:
+    method: str
+    ev_target: str
+    certified: bool
+    complete: bool
+    depths: tuple[int, ...]
+    bucket_results: tuple[CertifiedBucketResult, ...]
+    positive_true_counts: tuple[int, ...]
+    recommended_ramp: tuple[tuple[int, int], ...] | None
+    expected_profit_at_min_bet: float
+    checkpoint_path: str | None
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "method": self.method,
+            "ev_target": self.ev_target,
+            "certified": self.certified,
+            "complete": self.complete,
+            "depths": list(self.depths),
+            "bucket_results": [bucket.as_dict() for bucket in self.bucket_results],
+            "positive_true_counts": list(self.positive_true_counts),
+            "recommended_ramp": [list(item) for item in self.recommended_ramp] if self.recommended_ramp else None,
+            "expected_profit_at_min_bet": self.expected_profit_at_min_bet,
+            "checkpoint_path": self.checkpoint_path,
+        }
+
+
+@dataclass(frozen=True)
+class BucketSearchItem:
+    count_system: CountSystem
+    bucket_result: BucketCertificationResult
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "count_system": {"name": self.count_system.name, "tags": self.count_system.tags},
+            "bucket_result": self.bucket_result.as_dict(),
+        }
+
+
+@dataclass(frozen=True)
+class BucketSearchResult:
+    method: str
+    tag_level: int
+    evaluated_count: int
+    checkpoint_path: str
+    complete: bool
+    best: BucketSearchItem | None
+    finalists: tuple[BucketSearchItem, ...]
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "method": self.method,
+            "tag_level": self.tag_level,
+            "evaluated_count": self.evaluated_count,
+            "checkpoint_path": self.checkpoint_path,
+            "complete": self.complete,
+            "best": self.best.as_dict() if self.best else None,
+            "finalists": [item.as_dict() for item in self.finalists],
+        }
+
+
 def _rounded_true_count(running_count: float, cards_dealt: int, config: GameConfig) -> int:
     cards_left = config.deck_count * 48 - cards_dealt
     decks_left = max(cards_left / 48, 0.25)
@@ -243,6 +320,316 @@ def composition_ev_with_timeout(
     return float(payload)
 
 
+def _validate_certification_limits(
+    config: GameConfig,
+    depths: tuple[int, ...],
+    max_states: int | None,
+    ev_bound_per_unit: float | None,
+    max_seconds: float | None,
+    state_timeout_seconds: float | None,
+) -> None:
+    if not depths:
+        raise ValueError("at least one depth is required")
+    if any(depth < 0 or depth >= config.deck_count * 48 for depth in depths):
+        raise ValueError("depths must be inside the shoe")
+    if max_states is not None and max_states < 1:
+        raise ValueError("max_states must be positive")
+    if ev_bound_per_unit is not None and ev_bound_per_unit <= 0:
+        raise ValueError("ev_bound_per_unit must be positive")
+    if max_seconds is not None and max_seconds <= 0:
+        raise ValueError("max_seconds must be positive")
+    if state_timeout_seconds is not None and state_timeout_seconds <= 0:
+        raise ValueError("state_timeout_seconds must be positive")
+
+
+def _positive_threshold(bucket_results: tuple[CertifiedBucketResult, ...]) -> int | None:
+    true_count_list = sorted({bucket.true_count for bucket in bucket_results})
+    for threshold in true_count_list:
+        active_bucket_list = [
+            bucket
+            for bucket in bucket_results
+            if bucket.true_count >= threshold and bucket.probability > 0
+        ]
+        if active_bucket_list and all(bucket.lower_bound_per_unit > 0 for bucket in active_bucket_list):
+            return threshold
+    return None
+
+
+def _bucket_result_from_states(
+    config: GameConfig,
+    count_system: CountSystem,
+    states: tuple[CertifiedStateResult, ...],
+    depths: tuple[int, ...],
+    ev_target: CompositionEvTarget,
+    complete: bool,
+    checkpoint_path: str | None,
+) -> BucketCertificationResult:
+    probability_by_count: dict[int, float] = {}
+    contribution_by_count: dict[int, float] = {}
+    state_count_by_count: dict[int, int] = {}
+    for state in states:
+        probability = state.probability / len(depths)
+        true_count = true_count_for_removed_counts(state.removed_counts, config, count_system)
+        probability_by_count[true_count] = probability_by_count.get(true_count, 0.0) + probability
+        contribution_by_count[true_count] = (
+            contribution_by_count.get(true_count, 0.0) + probability * state.composition_ev
+        )
+        state_count_by_count[true_count] = state_count_by_count.get(true_count, 0) + 1
+
+    bucket_results = []
+    ev_bound = conservative_ev_bound_per_unit(config)
+    for true_count in sorted(probability_by_count):
+        probability = probability_by_count[true_count]
+        expected_ev = contribution_by_count[true_count]
+        conditional_ev = expected_ev / probability if probability else 0.0
+        bucket_results.append(
+            CertifiedBucketResult(
+                true_count=true_count,
+                complete=complete,
+                state_count=state_count_by_count[true_count],
+                probability=probability,
+                expected_ev_per_unit=expected_ev,
+                conditional_ev_per_unit=conditional_ev,
+                lower_bound_per_unit=conditional_ev if complete else -ev_bound,
+                upper_bound_per_unit=conditional_ev if complete else ev_bound,
+            )
+        )
+
+    bucket_tuple = tuple(bucket_results)
+    positive_true_counts = tuple(
+        bucket.true_count
+        for bucket in bucket_tuple
+        if bucket.probability > 0 and bucket.lower_bound_per_unit > 0
+    )
+    threshold = _positive_threshold(bucket_tuple) if complete else None
+    expected_profit_at_min_bet = (
+        sum(
+            bucket.probability * config.min_bet * bucket.conditional_ev_per_unit
+            for bucket in bucket_tuple
+            if threshold is not None and bucket.true_count >= threshold
+        )
+        if threshold is not None
+        else 0.0
+    )
+    return BucketCertificationResult(
+        method="EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+        ev_target=ev_target,
+        certified=threshold is not None and expected_profit_at_min_bet > 0,
+        complete=complete,
+        depths=depths,
+        bucket_results=bucket_tuple,
+        positive_true_counts=positive_true_counts,
+        recommended_ramp=((-99, 0), (threshold, config.min_bet)) if threshold is not None else None,
+        expected_profit_at_min_bet=expected_profit_at_min_bet,
+        checkpoint_path=checkpoint_path,
+    )
+
+
+def certify_true_count_buckets(
+    config: GameConfig,
+    count_system: CountSystem,
+    depths: tuple[int, ...],
+    ev_target: CompositionEvTarget = "bounded-no-split-redouble-player",
+    checkpoint_path: str | None = None,
+    max_states: int | None = None,
+    ev_bound_per_unit: float | None = None,
+    max_seconds: float | None = None,
+    state_timeout_seconds: float | None = None,
+) -> BucketCertificationResult:
+    """Certify count buckets before converting them into a betting ramp."""
+    _validate_certification_limits(
+        config,
+        depths,
+        max_states,
+        ev_bound_per_unit,
+        max_seconds,
+        state_timeout_seconds,
+    )
+    checkpoint = Path(checkpoint_path) if checkpoint_path else None
+    state_by_key = read_checkpoint(checkpoint) if checkpoint else {}
+    if checkpoint:
+        checkpoint.parent.mkdir(parents=True, exist_ok=True)
+    started_at = time.monotonic()
+
+    processed_states: list[CertifiedStateResult] = []
+    complete = True
+    new_state_count = 0
+
+    output = checkpoint.open("a") if checkpoint else None
+    try:
+        for depth in depths:
+            for removed_counts in iter_removed_count_vectors(config.deck_count * 4, len(RANK_LIST), depth):
+                if max_seconds is not None and time.monotonic() - started_at >= max_seconds:
+                    complete = False
+                    break
+                if max_states is not None and new_state_count >= max_states:
+                    complete = False
+                    break
+
+                key = f"{depth}:{','.join(str(count) for count in removed_counts)}"
+                state_probability = removed_count_probability(config, removed_counts)
+                true_count = true_count_for_removed_counts(removed_counts, config, count_system)
+                cached = state_by_key.get(key)
+                if cached is not None:
+                    state = CertifiedStateResult(
+                        cards_dealt=depth,
+                        removed_counts=removed_counts,
+                        probability=state_probability,
+                        true_count=true_count,
+                        bet=0,
+                        composition_ev=cached.composition_ev,
+                        contribution=state_probability * cached.composition_ev,
+                    )
+                else:
+                    rank_counts = rank_counts_after_removal(config, removed_counts)
+                    calculated_ev = composition_ev_with_timeout(
+                        config,
+                        rank_counts,
+                        ev_target,
+                        state_timeout_seconds,
+                    )
+                    if calculated_ev is None:
+                        complete = False
+                        break
+                    state_ev = calculated_ev
+                    state = CertifiedStateResult(
+                        cards_dealt=depth,
+                        removed_counts=removed_counts,
+                        probability=state_probability,
+                        true_count=true_count,
+                        bet=0,
+                        composition_ev=state_ev,
+                        contribution=state_probability * state_ev,
+                    )
+                    state_by_key[state.key] = state
+                    if output:
+                        output.write(json.dumps(state.as_dict(), sort_keys=True) + "\n")
+                        output.flush()
+                    new_state_count += 1
+
+                processed_states.append(state)
+            if not complete:
+                break
+    finally:
+        if output:
+            output.close()
+
+    probability_by_depth: dict[int, float] = {}
+    for state in processed_states:
+        probability_by_depth[state.cards_dealt] = probability_by_depth.get(state.cards_dealt, 0.0) + state.probability
+    complete = complete and all(
+        math.isclose(probability_by_depth.get(depth, 0.0), 1.0, abs_tol=1e-12)
+        for depth in depths
+    )
+    return _bucket_result_from_states(
+        config,
+        count_system,
+        tuple(processed_states),
+        depths,
+        ev_target,
+        complete,
+        str(checkpoint) if checkpoint else None,
+    )
+
+
+def _states_from_checkpoint(path: Path) -> tuple[CertifiedStateResult, ...]:
+    state_by_key = read_checkpoint(path)
+    return tuple(sorted(state_by_key.values(), key=lambda state: (state.cards_dealt, state.removed_counts)))
+
+
+def _checkpoint_is_complete(states: tuple[CertifiedStateResult, ...], depths: tuple[int, ...]) -> bool:
+    probability_by_depth: dict[int, float] = {}
+    for state in states:
+        if state.cards_dealt in depths:
+            probability_by_depth[state.cards_dealt] = probability_by_depth.get(state.cards_dealt, 0.0) + state.probability
+    return all(math.isclose(probability_by_depth.get(depth, 0.0), 1.0, abs_tol=1e-12) for depth in depths)
+
+
+def _checkpoint_orientation_target(states: tuple[CertifiedStateResult, ...], config: GameConfig) -> tuple[float, ...]:
+    depths = sorted({state.cards_dealt for state in states})
+    depth_count = max(len(depths), 1)
+    target = []
+    for rank_index, _ in enumerate(RANK_LIST):
+        value = sum(
+            state.probability * state.removed_counts[rank_index] * state.composition_ev / depth_count
+            for state in states
+        )
+        target.append(value)
+    if all(math.isclose(value, target[0], abs_tol=1e-18) for value in target):
+        return tuple(float(config.deck_count * 4 - index) for index, _ in enumerate(RANK_LIST))
+    return tuple(target)
+
+
+def search_bucket_counts_from_checkpoint(
+    config: GameConfig,
+    checkpoint_path: str,
+    tag_level: int,
+    finalist_count: int,
+    max_counts: int | None = None,
+    ev_target: CompositionEvTarget = "standing-grid",
+) -> BucketSearchResult:
+    from spanish_21.tag_optimizer import exhaustive_tag_vectors, normalize_tag_vector
+
+    if tag_level < 1:
+        raise ValueError("tag_level must be positive")
+    if finalist_count < 1:
+        raise ValueError("finalist_count must be positive")
+    if max_counts is not None and max_counts < 1:
+        raise ValueError("max_counts must be positive")
+
+    path = Path(checkpoint_path)
+    states = _states_from_checkpoint(path)
+    depths = tuple(sorted({state.cards_dealt for state in states}))
+    complete = _checkpoint_is_complete(states, depths)
+    target = _checkpoint_orientation_target(states, config)
+    seen: set[tuple[int, ...]] = set()
+    finalists: list[BucketSearchItem] = []
+    evaluated_count = 0
+
+    for raw_tags in exhaustive_tag_vectors(tag_level):
+        if all(tag == 0 for tag in raw_tags):
+            continue
+        tags = normalize_tag_vector(raw_tags, target)
+        if len(set(tags)) == 1:
+            continue
+        if tags in seen:
+            continue
+        seen.add(tags)
+        count_system = CountSystem(f"checkpoint-bucket-count-{evaluated_count + 1}", dict(zip(RANK_LIST, tags, strict=True)))
+        bucket_result = _bucket_result_from_states(
+            config,
+            count_system,
+            states,
+            depths,
+            ev_target,
+            complete,
+            checkpoint_path,
+        )
+        finalists.append(BucketSearchItem(count_system, bucket_result))
+        finalists.sort(
+            key=lambda item: (
+                item.bucket_result.certified,
+                item.bucket_result.expected_profit_at_min_bet,
+                max(item.bucket_result.positive_true_counts, default=-99),
+            ),
+            reverse=True,
+        )
+        del finalists[finalist_count:]
+        evaluated_count += 1
+        if max_counts is not None and evaluated_count >= max_counts:
+            break
+
+    return BucketSearchResult(
+        method="EXHAUSTIVE_TAG_SEARCH_OVER_CERTIFIED_BUCKET_CHECKPOINT",
+        tag_level=tag_level,
+        evaluated_count=evaluated_count,
+        checkpoint_path=checkpoint_path,
+        complete=complete,
+        best=finalists[0] if finalists else None,
+        finalists=tuple(finalists),
+    )
+
+
 def certify_count_strategy(
     config: GameConfig,
     count_system: CountSystem,
@@ -262,18 +649,14 @@ def certify_count_strategy(
     compositions. A positive result is a proof for this finite composition-EV
     proxy, not for every future full-game implementation detail.
     """
-    if not depths:
-        raise ValueError("at least one depth is required")
-    if any(depth < 0 or depth >= config.deck_count * 48 for depth in depths):
-        raise ValueError("depths must be inside the shoe")
-    if max_states is not None and max_states < 1:
-        raise ValueError("max_states must be positive")
-    if ev_bound_per_unit is not None and ev_bound_per_unit <= 0:
-        raise ValueError("ev_bound_per_unit must be positive")
-    if max_seconds is not None and max_seconds <= 0:
-        raise ValueError("max_seconds must be positive")
-    if state_timeout_seconds is not None and state_timeout_seconds <= 0:
-        raise ValueError("state_timeout_seconds must be positive")
+    _validate_certification_limits(
+        config,
+        depths,
+        max_states,
+        ev_bound_per_unit,
+        max_seconds,
+        state_timeout_seconds,
+    )
 
     checkpoint = Path(checkpoint_path) if checkpoint_path else None
     state_by_key = read_checkpoint(checkpoint) if checkpoint else {}

@@ -1,0 +1,353 @@
+{
+  "best": {
+    "bucket_result": {
+      "bucket_results": [
+        {
+          "complete": true,
+          "conditional_ev_per_unit": -0.2215815072172302,
+          "expected_ev_per_unit": -0.0654889881145432,
+          "lower_bound_per_unit": -0.2215815072172302,
+          "probability": 0.29555258891862424,
+          "state_count": 364,
+          "true_count": -1,
+          "upper_bound_per_unit": -0.2215815072172302
+        },
+        {
+          "complete": true,
+          "conditional_ev_per_unit": -0.219611323079057,
+          "expected_ev_per_unit": -0.15470462798719445,
+          "lower_bound_per_unit": -0.219611323079057,
+          "probability": 0.7044474110813628,
+          "state_count": 1001,
+          "true_count": 0,
+          "upper_bound_per_unit": -0.219611323079057
+        }
+      ],
+      "certified": false,
+      "checkpoint_path": "results/bucket-standing-best-count-depth4.jsonl",
+      "complete": true,
+      "depths": [
+        4
+      ],
+      "ev_target": "standing-grid",
+      "expected_profit_at_min_bet": 0.0,
+      "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+      "positive_true_counts": [],
+      "recommended_ramp": null
+    },
+    "count_system": {
+      "name": "checkpoint-bucket-count-1",
+      "tags": {
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1,
+        "A": 1,
+        "J": 1,
+        "K": 0,
+        "Q": 1
+      }
+    }
+  },
+  "checkpoint_path": "results/bucket-standing-best-count-depth4.jsonl",
+  "complete": true,
+  "evaluated_count": 5000,
+  "finalists": [
+    {
+      "bucket_result": {
+        "bucket_results": [
+          {
+            "complete": true,
+            "conditional_ev_per_unit": -0.2215815072172302,
+            "expected_ev_per_unit": -0.0654889881145432,
+            "lower_bound_per_unit": -0.2215815072172302,
+            "probability": 0.29555258891862424,
+            "state_count": 364,
+            "true_count": -1,
+            "upper_bound_per_unit": -0.2215815072172302
+          },
+          {
+            "complete": true,
+            "conditional_ev_per_unit": -0.219611323079057,
+            "expected_ev_per_unit": -0.15470462798719445,
+            "lower_bound_per_unit": -0.219611323079057,
+            "probability": 0.7044474110813628,
+            "state_count": 1001,
+            "true_count": 0,
+            "upper_bound_per_unit": -0.219611323079057
+          }
+        ],
+        "certified": false,
+        "checkpoint_path": "results/bucket-standing-best-count-depth4.jsonl",
+        "complete": true,
+        "depths": [
+          4
+        ],
+        "ev_target": "standing-grid",
+        "expected_profit_at_min_bet": 0.0,
+        "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+        "positive_true_counts": [],
+        "recommended_ramp": null
+      },
+      "count_system": {
+        "name": "checkpoint-bucket-count-1",
+        "tags": {
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 1,
+          "9": 1,
+          "A": 1,
+          "J": 1,
+          "K": 0,
+          "Q": 1
+        }
+      }
+    },
+    {
+      "bucket_result": {
+        "bucket_results": [
+          {
+            "complete": true,
+            "conditional_ev_per_unit": -0.2249090994092638,
+            "expected_ev_per_unit": -0.00042650205257609494,
+            "lower_bound_per_unit": -0.2249090994092638,
+            "probability": 0.0018963308007382813,
+            "state_count": 12,
+            "true_count": -2,
+            "upper_bound_per_unit": -0.2249090994092638
+          },
+          {
+            "complete": true,
+            "conditional_ev_per_unit": -0.22156001877490483,
+            "expected_ev_per_unit": -0.06506248606196711,
+            "lower_bound_per_unit": -0.22156001877490483,
+            "probability": 0.293656258117886,
+            "state_count": 352,
+            "true_count": -1,
+            "upper_bound_per_unit": -0.22156001877490483
+          },
+          {
+            "complete": true,
+            "conditional_ev_per_unit": -0.219611323079057,
+            "expected_ev_per_unit": -0.15470462798719445,
+            "lower_bound_per_unit": -0.219611323079057,
+            "probability": 0.7044474110813628,
+            "state_count": 1001,
+            "true_count": 0,
+            "upper_bound_per_unit": -0.219611323079057
+          }
+        ],
+        "certified": false,
+        "checkpoint_path": "results/bucket-standing-best-count-depth4.jsonl",
+        "complete": true,
+        "depths": [
+          4
+        ],
+        "ev_target": "standing-grid",
+        "expected_profit_at_min_bet": 0.0,
+        "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+        "positive_true_counts": [],
+        "recommended_ramp": null
+      },
+      "count_system": {
+        "name": "checkpoint-bucket-count-2",
+        "tags": {
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 1,
+          "9": 1,
+          "A": 1,
+          "J": 1,
+          "K": -1,
+          "Q": 1
+        }
+      }
+    },
+    {
+      "bucket_result": {
+        "bucket_results": [
+          {
+            "complete": true,
+            "conditional_ev_per_unit": -0.22158150721723024,
+            "expected_ev_per_unit": -0.0654889881145432,
+            "lower_bound_per_unit": -0.22158150721723024,
+            "probability": 0.2955525889186242,
+            "state_count": 364,
+            "true_count": -1,
+            "upper_bound_per_unit": -0.22158150721723024
+          },
+          {
+            "complete": true,
+            "conditional_ev_per_unit": -0.219611323079057,
+            "expected_ev_per_unit": -0.15470462798719445,
+            "lower_bound_per_unit": -0.219611323079057,
+            "probability": 0.7044474110813628,
+            "state_count": 1001,
+            "true_count": 0,
+            "upper_bound_per_unit": -0.219611323079057
+          }
+        ],
+        "certified": false,
+        "checkpoint_path": "results/bucket-standing-best-count-depth4.jsonl",
+        "complete": true,
+        "depths": [
+          4
+        ],
+        "ev_target": "standing-grid",
+        "expected_profit_at_min_bet": 0.0,
+        "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+        "positive_true_counts": [],
+        "recommended_ramp": null
+      },
+      "count_system": {
+        "name": "checkpoint-bucket-count-3",
+        "tags": {
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 1,
+          "9": 1,
+          "A": 1,
+          "J": 1,
+          "K": 1,
+          "Q": 0
+        }
+      }
+    },
+    {
+      "bucket_result": {
+        "bucket_results": [
+          {
+            "complete": true,
+            "conditional_ev_per_unit": -0.22137436681739503,
+            "expected_ev_per_unit": -0.11515410323178993,
+            "lower_bound_per_unit": -0.22137436681739503,
+            "probability": 0.5201781258025101,
+            "state_count": 650,
+            "true_count": -1,
+            "upper_bound_per_unit": -0.22137436681739503
+          },
+          {
+            "complete": true,
+            "conditional_ev_per_unit": -0.21891355629759657,
+            "expected_ev_per_unit": -0.10503951286994798,
+            "lower_bound_per_unit": -0.21891355629759657,
+            "probability": 0.47982187419747835,
+            "state_count": 715,
+            "true_count": 0,
+            "upper_bound_per_unit": -0.21891355629759657
+          }
+        ],
+        "certified": false,
+        "checkpoint_path": "results/bucket-standing-best-count-depth4.jsonl",
+        "complete": true,
+        "depths": [
+          4
+        ],
+        "ev_target": "standing-grid",
+        "expected_profit_at_min_bet": 0.0,
+        "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+        "positive_true_counts": [],
+        "recommended_ramp": null
+      },
+      "count_system": {
+        "name": "checkpoint-bucket-count-4",
+        "tags": {
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 1,
+          "9": 1,
+          "A": 1,
+          "J": 1,
+          "K": 0,
+          "Q": 0
+        }
+      }
+    },
+    {
+      "bucket_result": {
+        "bucket_results": [
+          {
+            "complete": true,
+            "conditional_ev_per_unit": -0.22512429731848074,
+            "expected_ev_per_unit": -0.00048719473685164034,
+            "lower_bound_per_unit": -0.22512429731848074,
+            "probability": 0.0021641144143691054,
+            "state_count": 13,
+            "true_count": -2,
+            "upper_bound_per_unit": -0.22512429731848074
+          },
+          {
+            "complete": true,
+            "conditional_ev_per_unit": -0.2216768673342451,
+            "expected_ev_per_unit": -0.07163764817295015,
+            "lower_bound_per_unit": -0.2216768673342451,
+            "probability": 0.3231624888714016,
+            "state_count": 417,
+            "true_count": -1,
+            "upper_bound_per_unit": -0.2216768673342451
+          },
+          {
+            "complete": true,
+            "conditional_ev_per_unit": -0.2194673362149122,
+            "expected_ev_per_unit": -0.14806877319193584,
+            "lower_bound_per_unit": -0.2194673362149122,
+            "probability": 0.6746733967142167,
+            "state_count": 935,
+            "true_count": 0,
+            "upper_bound_per_unit": -0.2194673362149122
+          }
+        ],
+        "certified": false,
+        "checkpoint_path": "results/bucket-standing-best-count-depth4.jsonl",
+        "complete": true,
+        "depths": [
+          4
+        ],
+        "ev_target": "standing-grid",
+        "expected_profit_at_min_bet": 0.0,
+        "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+        "positive_true_counts": [],
+        "recommended_ramp": null
+      },
+      "count_system": {
+        "name": "checkpoint-bucket-count-5",
+        "tags": {
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 1,
+          "9": 1,
+          "A": 1,
+          "J": 1,
+          "K": -1,
+          "Q": 0
+        }
+      }
+    }
+  ],
+  "method": "EXHAUSTIVE_TAG_SEARCH_OVER_CERTIFIED_BUCKET_CHECKPOINT",
+  "tag_level": 1
+}

@@ -5,10 +5,12 @@ from pathlib import Path
 from spanish_21.certification import (
     certification_status_from_file,
     certify_count_strategy,
+    certify_true_count_buckets,
     composition_ev_with_timeout,
     iter_removed_count_vectors,
     rank_counts_after_removal,
     removed_count_probability,
+    search_bucket_counts_from_checkpoint,
     true_count_for_removed_counts,
 )
 from spanish_21.config import CountSystem, GameConfig
@@ -52,6 +54,53 @@ class CertificationTest(unittest.TestCase):
         self.assertEqual(result.upper_bound, result.expected_profit)
         self.assertEqual(result.depth_results[0].processed_probability, 1.0)
         self.assertEqual(result.depth_results[0].remaining_probability, 0.0)
+
+    def test_complete_bucket_certification_partitions_probability(self) -> None:
+        config = GameConfig(deck_count=1)
+        result = certify_true_count_buckets(
+            config,
+            CountSystem(),
+            depths=(0,),
+            ev_target="standing-grid",
+        )
+        self.assertTrue(result.complete)
+        self.assertAlmostEqual(sum(bucket.probability for bucket in result.bucket_results), 1.0)
+        self.assertEqual(result.bucket_results[0].lower_bound_per_unit, result.bucket_results[0].conditional_ev_per_unit)
+
+    def test_incomplete_bucket_certification_is_not_certified(self) -> None:
+        config = GameConfig(deck_count=1)
+        result = certify_true_count_buckets(
+            config,
+            CountSystem(),
+            depths=(2,),
+            ev_target="standing-grid",
+            max_states=1,
+        )
+        self.assertFalse(result.complete)
+        self.assertFalse(result.certified)
+        self.assertIsNone(result.recommended_ramp)
+
+    def test_bucket_search_reuses_complete_checkpoint(self) -> None:
+        config = GameConfig(deck_count=1)
+        with tempfile.TemporaryDirectory() as directory:
+            checkpoint = Path(directory) / "bucket.jsonl"
+            certify_true_count_buckets(
+                config,
+                CountSystem(),
+                depths=(0,),
+                ev_target="standing-grid",
+                checkpoint_path=str(checkpoint),
+            )
+            result = search_bucket_counts_from_checkpoint(
+                config,
+                str(checkpoint),
+                tag_level=1,
+                finalist_count=2,
+                max_counts=3,
+            )
+            self.assertTrue(result.complete)
+            self.assertEqual(result.evaluated_count, 3)
+            self.assertEqual(len(result.finalists), 2)
 
     def test_checkpointed_incomplete_run_does_not_certify(self) -> None:
         config = GameConfig(deck_count=1)

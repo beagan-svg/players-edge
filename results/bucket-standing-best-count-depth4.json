@@ -1,0 +1,65 @@
+{
+  "bucket_results": [
+    {
+      "complete": true,
+      "conditional_ev_per_unit": -0.22275069010204457,
+      "expected_ev_per_unit": -0.01890390336754342,
+      "lower_bound_per_unit": -0.22275069010204457,
+      "probability": 0.08486574546136459,
+      "state_count": 155,
+      "true_count": -2,
+      "upper_bound_per_unit": -0.22275069010204457
+    },
+    {
+      "complete": true,
+      "conditional_ev_per_unit": -0.22127933383829174,
+      "expected_ev_per_unit": -0.0795402079014816,
+      "lower_bound_per_unit": -0.22127933383829174,
+      "probability": 0.35945610700187947,
+      "state_count": 452,
+      "true_count": -1,
+      "upper_bound_per_unit": -0.22127933383829174
+    },
+    {
+      "complete": true,
+      "conditional_ev_per_unit": -0.219432391440353,
+      "expected_ev_per_unit": -0.10302971810430546,
+      "lower_bound_per_unit": -0.219432391440353,
+      "probability": 0.4695283017608246,
+      "state_count": 610,
+      "true_count": 0,
+      "upper_bound_per_unit": -0.219432391440353
+    },
+    {
+      "complete": true,
+      "conditional_ev_per_unit": -0.2173192357602412,
+      "expected_ev_per_unit": -0.018508996035422616,
+      "lower_bound_per_unit": -0.2173192357602412,
+      "probability": 0.08516961681129222,
+      "state_count": 142,
+      "true_count": 1,
+      "upper_bound_per_unit": -0.2173192357602412
+    },
+    {
+      "complete": true,
+      "conditional_ev_per_unit": -0.21504230194176407,
+      "expected_ev_per_unit": -0.00021079069298463615,
+      "lower_bound_per_unit": -0.21504230194176407,
+      "probability": 0.0009802289646328316,
+      "state_count": 6,
+      "true_count": 2,
+      "upper_bound_per_unit": -0.21504230194176407
+    }
+  ],
+  "certified": false,
+  "checkpoint_path": "results/bucket-standing-best-count-depth4.jsonl",
+  "complete": true,
+  "depths": [
+    4
+  ],
+  "ev_target": "standing-grid",
+  "expected_profit_at_min_bet": 0.0,
+  "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+  "positive_true_counts": [],
+  "recommended_ramp": null
+}

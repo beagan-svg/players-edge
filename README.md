@@ -102,6 +102,35 @@ For deeper runs, use `--certify-state-timeout` so a single expensive composition
 cannot hold the whole job indefinitely. Timed-out states remain unprocessed and
 are covered by the conservative lower and upper bounds.
 
+Certify EV by true-count bucket before recommending a Wong-in ramp:
+
+```bash
+PYTHONPATH=src python3 -m spanish_21.cli \
+  --certify-count-buckets --count-from-file results/best-validated-count.json \
+  --composition-ev-target standing-grid --certify-depths 4 \
+  --certify-checkpoint results/bucket-standing-depth4.jsonl \
+  --output-json results/bucket-standing-depth4.json
+```
+
+This command groups exact reachable rank compositions by the selected count
+system's true count. A bucket is usable only when the run is complete and that
+bucket's lower bound is above zero. If no bucket is positive, the tool reports
+`recommended_ramp=null` instead of claiming an edge.
+
+Search tag systems against a completed bucket checkpoint without recomputing
+composition EV:
+
+```bash
+PYTHONPATH=src python3 -m spanish_21.cli \
+  --search-certified-buckets \
+  --bucket-search-checkpoint results/bucket-standing-depth4.jsonl \
+  --tag-level 1 --finalists 20 --output-json results/bucket-tag-search.json
+```
+
+This is the certification-backed brute-force layer. Completed checkpoints are
+the evidence source; tag search only changes how those same exact states are
+bucketed by true count.
+
 ## Development
 
 The runtime uses only the Python standard library. Install developer tools with:

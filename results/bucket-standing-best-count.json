@@ -1,0 +1,47 @@
+{
+  "bucket_results": [
+    {
+      "complete": true,
+      "conditional_ev_per_unit": -0.22110041624155885,
+      "expected_ev_per_unit": -0.057356593334630335,
+      "lower_bound_per_unit": -0.22110041624155885,
+      "probability": 0.2594142259414226,
+      "state_count": 38,
+      "true_count": -1,
+      "upper_bound_per_unit": -0.22110041624155885
+    },
+    {
+      "complete": true,
+      "conditional_ev_per_unit": -0.2199028429605791,
+      "expected_ev_per_unit": -0.1613489827533862,
+      "lower_bound_per_unit": -0.2199028429605791,
+      "probability": 0.7337284983728493,
+      "state_count": 51,
+      "true_count": 0,
+      "upper_bound_per_unit": -0.2199028429605791
+    },
+    {
+      "complete": true,
+      "conditional_ev_per_unit": -0.21749816906406436,
+      "expected_ev_per_unit": -0.0014914449064132725,
+      "lower_bound_per_unit": -0.21749816906406436,
+      "probability": 0.006857275685727569,
+      "state_count": 2,
+      "true_count": 1,
+      "upper_bound_per_unit": -0.21749816906406436
+    }
+  ],
+  "certified": false,
+  "checkpoint_path": "results/bucket-standing-best-count.jsonl",
+  "complete": true,
+  "depths": [
+    0,
+    1,
+    2
+  ],
+  "ev_target": "standing-grid",
+  "expected_profit_at_min_bet": 0.0,
+  "method": "EXACT_HYPERGEOMETRIC_TRUE_COUNT_BUCKET_CERTIFICATION",
+  "positive_true_counts": [],
+  "recommended_ramp": null
+}

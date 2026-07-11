@@ -63,6 +63,28 @@ class CliTest(unittest.TestCase):
         with patch.object(cli, "certified_search_status", return_value={"certified": False}):
             self.assertIn("certified", self.run_cli("--certified-search-status", "unused.json"))
 
+        with patch.object(cli, "certify_true_count_buckets") as bucket_mock:
+            bucket_mock.return_value.as_dict.return_value = {
+                "method": "fake-bucket-certification",
+                "certified": True,
+            }
+            output = self.run_cli("--certify-count-buckets", "--certify-depths", "0")
+            self.assertIn("fake-bucket-certification", output)
+
+        with patch.object(cli, "search_bucket_counts_from_checkpoint") as bucket_search_mock:
+            bucket_search_mock.return_value.as_dict.return_value = {
+                "method": "fake-bucket-search",
+                "evaluated_count": 2,
+            }
+            output = self.run_cli(
+                "--search-certified-buckets",
+                "--bucket-search-checkpoint",
+                "checkpoint.jsonl",
+                "--bucket-search-max-counts",
+                "2",
+            )
+            self.assertIn("fake-bucket-search", output)
+
         with patch.object(cli, "write_strategy_evidence_report") as report_mock:
             output = self.run_cli(
                 "--evidence-report",
