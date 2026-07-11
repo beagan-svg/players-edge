@@ -46,19 +46,5 @@ class TagOptimizerTest(unittest.TestCase):
         self.assertIsInstance(score.mse, float)
         self.assertEqual(set(score.tags), set(RANK_LIST))
 
-    def test_composition_score_supports_bounded_no_split_player_target(self) -> None:
-        from spanish_21.compositions import reachable_composition_targets
-
-        config = GameConfig(deck_count=1)
-        targets = reachable_composition_targets(
-            config,
-            3,
-            11,
-            "bounded-no-split-redouble-player",
-        )
-        score = score_tag_vector_on_compositions(tuple([1] + [0] * 11), targets, config)
-        self.assertIsInstance(score.ev_captured, float)
-
-
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,386 @@
+{
+  "game_config": {
+    "bonus_after_split": true,
+    "burn_card_count": 1,
+    "burn_cards_visible": false,
+    "dealer_blackjack_original_bets_only": true,
+    "dealer_hits_soft_17": true,
+    "dealer_peeks": true,
+    "deck_count": 5,
+    "double_after_split": true,
+    "double_down_rescue": true,
+    "enforce_bankroll": false,
+    "initial_surrender_allowed": true,
+    "max_bet": 20,
+    "max_double_count": 3,
+    "max_split_hands": 4,
+    "min_bet": 5,
+    "penetration": 0.75,
+    "player_count": 3,
+    "redouble_allowed": true,
+    "starting_bankroll": 500,
+    "true_count_rounding": "floor"
+  },
+  "results": [
+    {
+      "count_system": "generated-count-5",
+      "score": {
+        "average_maximum_drawdown": 1159.375,
+        "average_profit": 1120.625,
+        "candidate": {
+          "bet_by_true_count": [
+            [
+              -99,
+              5
+            ],
+            [
+              1,
+              10
+            ],
+            [
+              2,
+              20
+            ]
+          ],
+          "index_by_key": {},
+          "insurance_true_count": null,
+          "name": "probe-aggressive"
+        },
+        "final_bankroll_percentiles": {
+          "p05": 753.25,
+          "p50": 1616.25,
+          "p95": 2494.1250000000005
+        },
+        "loss_25_percent_rate": 0.75,
+        "loss_50_percent_rate": 0.5,
+        "lower_95": 286.78623723368037,
+        "positive_session_rate": 1.0,
+        "ruin_rate": 0.0,
+        "session_results": [
+          {
+            "final_bankroll": 2572.5,
+            "maximum_drawdown": 955.0,
+            "minimum_bankroll": 290.0,
+            "profit": 2072.5,
+            "rounds": 10000,
+            "ruined": false
+          },
+          {
+            "final_bankroll": 677.5,
+            "maximum_drawdown": 1050.0,
+            "minimum_bankroll": 225.0,
+            "profit": 177.5,
+            "rounds": 10000,
+            "ruined": false
+          },
+          {
+            "final_bankroll": 2050.0,
+            "maximum_drawdown": 1552.5,
+            "minimum_bankroll": 455.0,
+            "profit": 1550.0,
+            "rounds": 10000,
+            "ruined": false
+          },
+          {
+            "final_bankroll": 1182.5,
+            "maximum_drawdown": 1080.0,
+            "minimum_bankroll": 242.5,
+            "profit": 682.5,
+            "rounds": 10000,
+            "ruined": false
+          }
+        ],
+        "standard_deviation": 850.8558803737956,
+        "standard_error": 425.4279401868978,
+        "variance": 723955.7291666666,
+        "worst_maximum_drawdown": 1552.5
+      },
+      "tags": {
+        "2": 1,
+        "3": 1,
+        "4": 2,
+        "5": 3,
+        "6": 1,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "A": -2,
+        "J": -2,
+        "K": -2,
+        "Q": -2
+      }
+    },
+    {
+      "count_system": "generated-count-208",
+      "score": {
+        "average_maximum_drawdown": 1191.25,
+        "average_profit": 673.125,
+        "candidate": {
+          "bet_by_true_count": [
+            [
+              -99,
+              5
+            ],
+            [
+              1,
+              10
+            ],
+            [
+              2,
+              20
+            ]
+          ],
+          "index_by_key": {},
+          "insurance_true_count": null,
+          "name": "probe-aggressive"
+        },
+        "final_bankroll_percentiles": {
+          "p05": 399.25,
+          "p50": 878.75,
+          "p95": 2359.1250000000005
+        },
+        "loss_25_percent_rate": 1.0,
+        "loss_50_percent_rate": 0.75,
+        "lower_95": -294.8107996745789,
+        "positive_session_rate": 0.75,
+        "ruin_rate": 0.0,
+        "session_results": [
+          {
+            "final_bankroll": 2580.0,
+            "maximum_drawdown": 965.0,
+            "minimum_bankroll": 160.0,
+            "profit": 2080.0,
+            "rounds": 10000,
+            "ruined": false
+          },
+          {
+            "final_bankroll": 650.0,
+            "maximum_drawdown": 952.5,
+            "minimum_bankroll": 312.5,
+            "profit": 150.0,
+            "rounds": 10000,
+            "ruined": false
+          },
+          {
+            "final_bankroll": 1107.5,
+            "maximum_drawdown": 1572.5,
+            "minimum_bankroll": 37.5,
+            "profit": 607.5,
+            "rounds": 10000,
+            "ruined": false
+          },
+          {
+            "final_bankroll": 355.0,
+            "maximum_drawdown": 1275.0,
+            "minimum_bankroll": -745.0,
+            "profit": -145.0,
+            "rounds": 10000,
+            "ruined": false
+          }
+        ],
+        "standard_deviation": 987.6895915046724,
+        "standard_error": 493.8447957523362,
+        "variance": 975530.7291666666,
+        "worst_maximum_drawdown": 1572.5
+      },
+      "tags": {
+        "2": 2,
+        "3": 2,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "A": -2,
+        "J": -2,
+        "K": -2,
+        "Q": -2
+      }
+    },
+    {
+      "count_system": "generated-count-237",
+      "score": {
+        "average_maximum_drawdown": 1250.625,
+        "average_profit": 586.25,
+        "candidate": {
+          "bet_by_true_count": [
+            [
+              -99,
+              5
+            ],
+            [
+              1,
+              10
+            ],
+            [
+              2,
+              20
+            ]
+          ],
+          "index_by_key": {},
+          "insurance_true_count": null,
+          "name": "probe-aggressive"
+        },
+        "final_bankroll_percentiles": {
+          "p05": 487.0,
+          "p50": 1047.5,
+          "p95": 1739.75
+        },
+        "loss_25_percent_rate": 0.5,
+        "loss_50_percent_rate": 0.5,
+        "lower_95": 3.5224228538119178,
+        "positive_session_rate": 0.75,
+        "ruin_rate": 0.0,
+        "session_results": [
+          {
+            "final_bankroll": 1835.0,
+            "maximum_drawdown": 1080.0,
+            "minimum_bankroll": 95.0,
+            "profit": 1335.0,
+            "rounds": 10000,
+            "ruined": false
+          },
+          {
+            "final_bankroll": 895.0,
+            "maximum_drawdown": 910.0,
+            "minimum_bankroll": 467.5,
+            "profit": 395.0,
+            "rounds": 10000,
+            "ruined": false
+          },
+          {
+            "final_bankroll": 1200.0,
+            "maximum_drawdown": 1740.0,
+            "minimum_bankroll": 377.5,
+            "profit": 700.0,
+            "rounds": 10000,
+            "ruined": false
+          },
+          {
+            "final_bankroll": 415.0,
+            "maximum_drawdown": 1272.5,
+            "minimum_bankroll": -512.5,
+            "profit": -85.0,
+            "rounds": 10000,
+            "ruined": false
+          }
+        ],
+        "standard_deviation": 594.6199766797838,
+        "standard_error": 297.3099883398919,
+        "variance": 353572.9166666667,
+        "worst_maximum_drawdown": 1740.0
+      },
+      "tags": {
+        "2": 1,
+        "3": 2,
+        "4": 3,
+        "5": 3,
+        "6": 1,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "A": -2,
+        "J": -1,
+        "K": -1,
+        "Q": -1
+      }
+    },
+    {
+      "count_system": "generated-count-195",
+      "score": {
+        "average_maximum_drawdown": 1259.375,
+        "average_profit": 504.375,
+        "candidate": {
+          "bet_by_true_count": [
+            [
+              -99,
+              5
+            ],
+            [
+              1,
+              10
+            ],
+            [
+              2,
+              20
+            ]
+          ],
+          "index_by_key": {},
+          "insurance_true_count": null,
+          "name": "probe-aggressive"
+        },
+        "final_bankroll_percentiles": {
+          "p05": 270.5,
+          "p50": 941.25,
+          "p95": 1826.6250000000002
+        },
+        "loss_25_percent_rate": 0.75,
+        "loss_50_percent_rate": 0.75,
+        "lower_95": -221.85165926348373,
+        "positive_session_rate": 0.75,
+        "ruin_rate": 0.0,
+        "session_results": [
+          {
+            "final_bankroll": 1965.0,
+            "maximum_drawdown": 1015.0,
+            "minimum_bankroll": 47.5,
+            "profit": 1465.0,
+            "rounds": 10000,
+            "ruined": false
+          },
+          {
+            "final_bankroll": 840.0,
+            "maximum_drawdown": 847.5,
+            "minimum_bankroll": 457.5,
+            "profit": 340.0,
+            "rounds": 10000,
+            "ruined": false
+          },
+          {
+            "final_bankroll": 1042.5,
+            "maximum_drawdown": 1627.5,
+            "minimum_bankroll": 70.0,
+            "profit": 542.5,
+            "rounds": 10000,
+            "ruined": false
+          },
+          {
+            "final_bankroll": 170.0,
+            "maximum_drawdown": 1547.5,
+            "minimum_bankroll": -787.5,
+            "profit": -330.0,
+            "rounds": 10000,
+            "ruined": false
+          }
+        ],
+        "standard_deviation": 741.0476114933507,
+        "standard_error": 370.52380574667535,
+        "variance": 549151.5625,
+        "worst_maximum_drawdown": 1627.5
+      },
+      "tags": {
+        "2": 1,
+        "3": 2,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "A": -2,
+        "J": -1,
+        "K": -1,
+        "Q": -1
+      }
+    }
+  ],
+  "search_config": {
+    "final_rounds": 10000,
+    "finalist_count": 4,
+    "rounds": 2000,
+    "seed": 21,
+    "sessions_per_candidate": 4,
+    "worker_count": 4
+  }
+}

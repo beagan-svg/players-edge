@@ -191,7 +191,7 @@ def main() -> None:
     parser.add_argument("--tag-target", choices=["eor", "composition"], default="composition")
     parser.add_argument(
         "--composition-ev-target",
-        choices=["standing-grid", "bounded-no-split-redouble-player"],
+        choices=["standing-grid", "bounded-no-split-redouble-player", "bounded-split-redouble-player"],
         default="bounded-no-split-redouble-player",
     )
     parser.add_argument("--tag-level", type=int, default=1)

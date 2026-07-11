@@ -67,15 +67,15 @@ PYTHONPATH=src python3 -m spanish_21.cli \
 
 This is the first brute-force tag search layer. It searches all normalized
 `-1, 0, +1` rank-tag combinations, orients sign so higher count means higher
-player EOR, and reports fit metrics plus finalists. The composition target is
-currently a bounded no-split finite-shoe player EV proxy with hit, stand,
-double, redouble, rescue, and surrender. Use `--composition-ev-target
-standing-grid` for the cheaper dealer/standing-only target, or `--tag-target
-eor` for the narrower rank EOR fit. Splits are not approximated here; they should
-be added as a sequential multi-hand finite-shoe solver so split hands share the
-same evolving shoe. The target interface is designed so that full split-aware EV
-can replace the proxy without rewriting the optimizer. Wider tag levels should
-be added with staged pruning rather than naive full enumeration.
+player EOR, and reports fit metrics plus finalists. The default composition
+target is a bounded finite-shoe player EV proxy with hit, stand, double,
+redouble, rescue, and surrender. A dedicated sequential shared-shoe split solver
+is available for direct split states; full-grid split-aware optimization is
+exposed as `bounded-split-redouble-player`, but it is a long-running target and
+not the default brute-force path yet. Use `--composition-ev-target standing-grid`
+for the cheaper dealer/standing-only target, or `--tag-target eor` for the
+narrower rank EOR fit. Wider tag levels should be added with staged pruning
+rather than naive full enumeration.
 
 ## Development
 

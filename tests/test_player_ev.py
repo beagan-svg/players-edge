@@ -2,10 +2,21 @@ import unittest
 
 from spanish_21.config import GameConfig
 from spanish_21.exact import fresh_rank_counts, remove_rank
-from spanish_21.player_ev import exact_no_split_player_ev, exact_no_split_player_grid_ev
+from spanish_21.player_ev import (
+    exact_no_split_player_ev,
+    exact_no_split_player_grid_ev,
+    exact_split_aware_player_ev,
+)
+from spanish_21.simulator import RANK_LIST
 
 
 class PlayerEvTargetTest(unittest.TestCase):
+    def tiny_split_counts(self) -> tuple[int, ...]:
+        counts = [0] * len(RANK_LIST)
+        for rank, count in (("K", 4), ("A", 1), ("2", 1)):
+            counts[RANK_LIST.index(rank)] = count
+        return tuple(counts)
+
     def test_twenty_is_better_than_stiff_hand(self) -> None:
         config = GameConfig(deck_count=1)
         counts = fresh_rank_counts(1)
@@ -36,6 +47,29 @@ class PlayerEvTargetTest(unittest.TestCase):
         allowed_value = exact_no_split_player_ev(("6", "5"), "6", counts, config)
         limited_value = exact_no_split_player_ev(("6", "5"), "6", counts, limited)
         self.assertGreaterEqual(allowed_value, limited_value)
+
+    def test_split_aware_value_includes_split_option(self) -> None:
+        config = GameConfig(deck_count=1, max_split_hands=2, max_double_count=1, redouble_allowed=False)
+        counts = self.tiny_split_counts()
+        split_aware = exact_split_aware_player_ev(("8", "8"), "6", counts, config)
+        no_split = exact_no_split_player_ev(("8", "8"), "6", counts, config)
+        self.assertGreaterEqual(split_aware, no_split)
+
+    def test_split_limit_disables_split_option(self) -> None:
+        config = GameConfig(deck_count=1, max_split_hands=1, max_double_count=1, redouble_allowed=False)
+        counts = self.tiny_split_counts()
+        self.assertEqual(
+            exact_split_aware_player_ev(("8", "8"), "6", counts, config),
+            exact_no_split_player_ev(("8", "8"), "6", counts, config),
+        )
+
+    def test_split_aware_value_is_deterministic(self) -> None:
+        config = GameConfig(deck_count=1, max_split_hands=2, max_double_count=1, redouble_allowed=False)
+        counts = self.tiny_split_counts()
+        self.assertEqual(
+            exact_split_aware_player_ev(("8", "8"), "6", counts, config),
+            exact_split_aware_player_ev(("8", "8"), "6", counts, config),
+        )
 
 
 if __name__ == "__main__":

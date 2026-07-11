@@ -146,17 +146,19 @@ def exact_stand_ev(
     bet: float,
     config: GameConfig,
     peek_no_blackjack: bool = False,
+    from_split: bool = False,
+    bonus_allowed: bool = True,
 ) -> float:
     """Exact finite-shoe EV for standing with a non-busted hand."""
     player_total, _ = hand_value(player_cards)
     if player_total > 21:
         return -bet
-    if is_blackjack(player_cards):
+    if is_blackjack(player_cards, from_split):
         return bet * 1.5
     if player_total == 21:
-        if is_rank_bonus_21(player_cards):
+        if bonus_allowed and is_rank_bonus_21(player_cards):
             return bet * rank_bonus_multiplier(player_cards)
-        if len(player_cards) >= 5:
+        if bonus_allowed and len(player_cards) >= 5:
             return bet * (3.0 if len(player_cards) >= 7 else 2.0 if len(player_cards) == 6 else 1.5)
         return bet
 

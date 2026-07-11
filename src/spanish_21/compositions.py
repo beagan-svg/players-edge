@@ -9,10 +9,14 @@ from typing import Literal
 from spanish_21.config import GameConfig
 from spanish_21.derivation import exact_standing_grid_ev
 from spanish_21.exact import RankCounts, fresh_rank_counts, remove_rank, total_cards
-from spanish_21.player_ev import exact_no_split_player_grid_ev
+from spanish_21.player_ev import exact_no_split_player_grid_ev, exact_split_aware_player_grid_ev
 from spanish_21.simulator import RANK_LIST
 
-CompositionEvTarget = Literal["standing-grid", "bounded-no-split-redouble-player"]
+CompositionEvTarget = Literal[
+    "standing-grid",
+    "bounded-no-split-redouble-player",
+    "bounded-split-redouble-player",
+]
 
 
 @dataclass(frozen=True)
@@ -43,6 +47,8 @@ def composition_ev(config: GameConfig, rank_counts: RankCounts, ev_target: Compo
         return exact_standing_grid_ev(config, rank_counts)
     if ev_target == "bounded-no-split-redouble-player":
         return exact_no_split_player_grid_ev(config, rank_counts)
+    if ev_target == "bounded-split-redouble-player":
+        return exact_split_aware_player_grid_ev(config, rank_counts)
     raise ValueError(f"unknown composition EV target: {ev_target}")
 
 
