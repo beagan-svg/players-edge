@@ -55,6 +55,11 @@ class CliTest(unittest.TestCase):
             self.assertIn("fake-certified-search", output)
             report_mock.assert_called_once()
 
+        with patch.object(cli, "staged_certification_aware_search") as staged_mock:
+            staged_mock.return_value.as_dict.return_value = {"method": "fake-staged-certified-search"}
+            output = self.run_cli("--certified-search-staged", "--certify-depth-stages", "0;1")
+            self.assertIn("fake-staged-certified-search", output)
+
         with patch.object(cli, "certified_search_status", return_value={"certified": False}):
             self.assertIn("certified", self.run_cli("--certified-search-status", "unused.json"))
 

@@ -63,6 +63,21 @@ class PlayerEvTargetTest(unittest.TestCase):
             exact_no_split_player_ev(("8", "8"), "6", counts, config),
         )
 
+    def test_redouble_after_split_flag_is_respected(self) -> None:
+        allowed = GameConfig(deck_count=1, max_split_hands=2, max_double_count=2, redouble_allowed=True)
+        blocked = GameConfig(
+            deck_count=1,
+            max_split_hands=2,
+            max_double_count=2,
+            redouble_allowed=True,
+            redouble_after_split=False,
+        )
+        counts = self.tiny_split_counts()
+        self.assertGreaterEqual(
+            exact_split_aware_player_ev(("8", "8"), "6", counts, allowed),
+            exact_split_aware_player_ev(("8", "8"), "6", counts, blocked),
+        )
+
     def test_split_aware_value_is_deterministic(self) -> None:
         config = GameConfig(deck_count=1, max_split_hands=2, max_double_count=1, redouble_allowed=False)
         counts = self.tiny_split_counts()

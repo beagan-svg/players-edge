@@ -10,7 +10,12 @@ from pathlib import Path
 
 from spanish_21.candidates import bet_only_candidate_list, broad_index_candidate_list, fallback_count_system_list
 from spanish_21.certification import certification_status_from_file, certify_count_strategy
-from spanish_21.certified_search import certification_aware_search, certified_search_status, write_beginner_report
+from spanish_21.certified_search import (
+    certification_aware_search,
+    certified_search_status,
+    staged_certification_aware_search,
+    write_beginner_report,
+)
 from spanish_21.config import (
     ACE_HEAVY_COUNT_TAGS,
     ACE_NEUTRAL_COUNT_TAGS,
@@ -158,6 +163,7 @@ def main() -> None:
     parser.add_argument("--no-peek", action="store_true")
     parser.add_argument("--no-double-after-split", action="store_true")
     parser.add_argument("--no-redouble", action="store_true")
+    parser.add_argument("--no-redouble-after-split", action="store_true")
     parser.add_argument("--no-rescue", action="store_true")
     parser.add_argument("--no-initial-surrender", action="store_true")
     parser.add_argument("--max-split-hands", type=int, default=4)
@@ -212,6 +218,11 @@ def main() -> None:
         action="store_true",
         help="Search counts and betting ramps by certification lower bound.",
     )
+    parser.add_argument(
+        "--certified-search-staged",
+        action="store_true",
+        help="Promote certification-search finalists through semicolon-separated depth stages.",
+    )
     parser.add_argument("--certified-search-status", help="Summarize a saved certified-search JSON file and exit.")
     parser.add_argument("--certified-count-limit", type=int, default=25)
     parser.add_argument("--certified-checkpoint-dir")
@@ -224,6 +235,11 @@ def main() -> None:
         "--certify-depths",
         default="0,1,2",
         help="Comma-separated cards-dealt depths for --certify-count.",
+    )
+    parser.add_argument(
+        "--certify-depth-stages",
+        default="0,1;2",
+        help="Semicolon-separated depth stages, e.g. 0,1;2,4;8.",
     )
     parser.add_argument("--certify-checkpoint")
     parser.add_argument("--certify-max-states", type=int)
@@ -252,6 +268,7 @@ def main() -> None:
         dealer_peeks=not argument.no_peek,
         double_after_split=not argument.no_double_after_split,
         redouble_allowed=not argument.no_redouble,
+        redouble_after_split=not argument.no_redouble_after_split,
         double_down_rescue=not argument.no_rescue,
         initial_surrender_allowed=not argument.no_initial_surrender,
         penetration=argument.penetration,
@@ -320,9 +337,32 @@ def main() -> None:
         print(json.dumps(payload, indent=2, sort_keys=True))
         return
 
+    if argument.certified_search_staged:
+        depth_stages = tuple(
+            tuple(int(item.strip()) for item in stage.split(",") if item.strip())
+            for stage in argument.certify_depth_stages.split(";")
+            if stage.strip()
+        )
+        staged_result = staged_certification_aware_search(
+            game_config,
+            depth_stages,
+            ev_target=argument.composition_ev_target,
+            count_limit=argument.certified_count_limit,
+            finalist_count=argument.finalists,
+            checkpoint_dir=argument.certified_checkpoint_dir,
+            max_states=argument.certify_max_states,
+            ev_bound_per_unit=argument.certify_ev_bound,
+            minimum_expected_bet=argument.certified_min_expected_bet,
+        )
+        payload = staged_result.as_dict()
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        if argument.output_json:
+            Path(argument.output_json).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+        return
+
     if argument.certified_search:
         depths = tuple(int(item.strip()) for item in argument.certify_depths.split(",") if item.strip())
-        result = certification_aware_search(
+        search_result = certification_aware_search(
             game_config,
             depths,
             ev_target=argument.composition_ev_target,
@@ -333,12 +373,12 @@ def main() -> None:
             ev_bound_per_unit=argument.certify_ev_bound,
             minimum_expected_bet=argument.certified_min_expected_bet,
         )
-        payload = result.as_dict()
+        payload = search_result.as_dict()
         print(json.dumps(payload, indent=2, sort_keys=True))
         if argument.output_json:
             Path(argument.output_json).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
         if argument.report_md:
-            write_beginner_report(result, argument.report_md)
+            write_beginner_report(search_result, argument.report_md)
         return
 
     if argument.certify_count:
@@ -401,6 +441,7 @@ def main() -> None:
             ("no-peek-full-loss", replace(game_config, dealer_peeks=False, dealer_blackjack_original_bets_only=False)),
             ("no-redouble", replace(game_config, redouble_allowed=False)),
             ("no-double-after-split", replace(game_config, double_after_split=False)),
+            ("no-redouble-after-split", replace(game_config, redouble_after_split=False)),
             ("no-rescue", replace(game_config, double_down_rescue=False)),
             ("no-split-bonuses", replace(game_config, bonus_after_split=False)),
         ]

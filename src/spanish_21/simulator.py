@@ -466,11 +466,14 @@ def action_after_double(
     config: GameConfig,
     peek_no_blackjack: bool = False,
 ) -> str:
+    redouble_allowed = config.redouble_allowed and (
+        not hand.from_split or config.redouble_after_split
+    )
     action, _ = best_action_for_state(
         tuple(sorted(card_rank(card) for card in hand.card_list)), card_rank(dealer_card), hand.bet,
         True, hand.double_count, hand.double_count < config.max_double_count,
         config.double_down_rescue and hand_value(hand.card_list)[0] <= 21,
-        config.dealer_hits_soft_17, config.redouble_allowed, config.double_down_rescue,
+        config.dealer_hits_soft_17, redouble_allowed, config.double_down_rescue,
         config.initial_surrender_allowed, config.max_double_count, peek_no_blackjack,
         config.dealer_blackjack_original_bets_only,
     )
@@ -507,7 +510,11 @@ def play_hand(
             is_pair = len(rank_list) == 2 and VALUE_BY_RANK[rank_list[0]] == VALUE_BY_RANK[rank_list[1]]
             can_split = is_pair and split_count < config.max_split_hands - 1
             can_double = (
-                (not active_hand.doubled or config.redouble_allowed)
+                (
+                    not active_hand.doubled
+                    or config.redouble_allowed
+                    and (not active_hand.from_split or config.redouble_after_split)
+                )
                 and active_hand.double_count < config.max_double_count
                 and (not active_hand.from_split or config.double_after_split)
             )

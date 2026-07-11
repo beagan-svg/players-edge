@@ -298,7 +298,7 @@ def _exact_split_multi_hand_ev(
         best = max(best, hit_ev)
 
     may_double = config.double_after_split and double_count < config.max_double_count and (
-        not doubled or config.redouble_allowed
+        not doubled or (config.redouble_allowed and config.redouble_after_split)
     )
     if may_double:
         double_ev = 0.0

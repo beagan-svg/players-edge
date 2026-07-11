@@ -36,7 +36,7 @@ true count >= 2: bet 20
 - 95% lower profit bound per session: `10.82`
 - Certification target checked: `bounded-no-split-redouble-player`
 - Certification complete: `yes`
-- Certification lower bound: `-0.086087`
+- Certification lower bound: `-0.086015`
 - Certified positive: `no`
 
 ## Beginner Translation

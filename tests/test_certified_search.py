@@ -6,6 +6,7 @@ from pathlib import Path
 from spanish_21.certified_search import (
     certification_aware_search,
     certified_search_status,
+    staged_certification_aware_search,
     write_beginner_report,
 )
 from spanish_21.config import GameConfig
@@ -55,6 +56,19 @@ class CertifiedSearchTest(unittest.TestCase):
             self.assertEqual(status["evaluated_count"], 4)
             self.assertIn("eligible_count", status)
             self.assertIn("lower_bound", status)
+
+    def test_staged_search_promotes_finalists(self) -> None:
+        result = staged_certification_aware_search(
+            GameConfig(deck_count=1),
+            depth_stages=((0,), (1,)),
+            ev_target="standing-grid",
+            count_limit=2,
+            finalist_count=2,
+        )
+        self.assertEqual(len(result.stages), 2)
+        self.assertEqual(result.stages[0].evaluated_count, 8)
+        self.assertEqual(result.stages[1].evaluated_count, 2)
+        self.assertEqual(result.best, result.stages[-1].best)
 
 
 if __name__ == "__main__":

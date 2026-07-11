@@ -93,6 +93,7 @@ class GameConfig:
     dealer_peeks: bool = True
     double_after_split: bool = True
     redouble_allowed: bool = True
+    redouble_after_split: bool = True
     double_down_rescue: bool = True
     initial_surrender_allowed: bool = True
     penetration: float = 0.75

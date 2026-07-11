@@ -1,0 +1,857 @@
+{
+  "best": {
+    "candidate": {
+      "bet_by_true_count": [
+        [
+          -99,
+          5
+        ]
+      ],
+      "index_by_key": {},
+      "insurance_true_count": null,
+      "name": "probe-flat"
+    },
+    "certification": {
+      "certified": false,
+      "checkpoint_path": "results/staged-certified-search-checkpoints/stage-2/starting-count-probe-flat.jsonl",
+      "complete": true,
+      "depth_results": [
+        {
+          "cards_dealt": 2,
+          "complete": true,
+          "expected_bet": 5.0,
+          "expected_profit": -1.1009794866556366,
+          "lower_bound": -1.1009794866556366,
+          "processed_probability": 1.0,
+          "remaining_probability": 0.0,
+          "state_count": 78,
+          "upper_bound": -1.1009794866556366
+        }
+      ],
+      "ev_bound_per_unit": 24.0,
+      "ev_target": "standing-grid",
+      "expected_bet": 5.0,
+      "expected_profit": -1.1009794866556366,
+      "lower_bound": -1.1009794866556366,
+      "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION",
+      "upper_bound": -1.1009794866556366
+    },
+    "count_system": {
+      "name": "starting-count",
+      "tags": {
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 1,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "A": -2,
+        "J": -1,
+        "K": -1,
+        "Q": -1
+      }
+    }
+  },
+  "method": "STAGED_CERTIFICATION_AWARE_COUNT_AND_RAMP_SEARCH",
+  "stages": [
+    {
+      "best": {
+        "candidate": {
+          "bet_by_true_count": [
+            [
+              -99,
+              5
+            ]
+          ],
+          "index_by_key": {},
+          "insurance_true_count": null,
+          "name": "probe-flat"
+        },
+        "certification": {
+          "certified": false,
+          "checkpoint_path": "results/staged-certified-search-checkpoints/stage-1/starting-count-probe-flat.jsonl",
+          "complete": true,
+          "depth_results": [
+            {
+              "cards_dealt": 0,
+              "complete": true,
+              "expected_bet": 5.0,
+              "expected_profit": -1.1009907080826078,
+              "lower_bound": -1.1009907080826078,
+              "processed_probability": 1.0,
+              "remaining_probability": 0.0,
+              "state_count": 1,
+              "upper_bound": -1.1009907080826078
+            },
+            {
+              "cards_dealt": 1,
+              "complete": true,
+              "expected_bet": 5.0,
+              "expected_profit": -1.1009851201782017,
+              "lower_bound": -1.1009851201782017,
+              "processed_probability": 1.0,
+              "remaining_probability": 0.0,
+              "state_count": 12,
+              "upper_bound": -1.1009851201782017
+            }
+          ],
+          "ev_bound_per_unit": 24.0,
+          "ev_target": "standing-grid",
+          "expected_bet": 5.0,
+          "expected_profit": -1.1009879141304046,
+          "lower_bound": -1.1009879141304046,
+          "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION",
+          "upper_bound": -1.1009879141304046
+        },
+        "count_system": {
+          "name": "starting-count",
+          "tags": {
+            "2": 1,
+            "3": 1,
+            "4": 1,
+            "5": 1,
+            "6": 1,
+            "7": 0,
+            "8": 0,
+            "9": 0,
+            "A": -2,
+            "J": -1,
+            "K": -1,
+            "Q": -1
+          }
+        }
+      },
+      "depths": [
+        0,
+        1
+      ],
+      "eligible_count": 30,
+      "ev_target": "standing-grid",
+      "evaluated_count": 40,
+      "finalists": [
+        {
+          "candidate": {
+            "bet_by_true_count": [
+              [
+                -99,
+                5
+              ]
+            ],
+            "index_by_key": {},
+            "insurance_true_count": null,
+            "name": "probe-flat"
+          },
+          "certification": {
+            "certified": false,
+            "checkpoint_path": "results/staged-certified-search-checkpoints/stage-1/starting-count-probe-flat.jsonl",
+            "complete": true,
+            "depth_results": [
+              {
+                "cards_dealt": 0,
+                "complete": true,
+                "expected_bet": 5.0,
+                "expected_profit": -1.1009907080826078,
+                "lower_bound": -1.1009907080826078,
+                "processed_probability": 1.0,
+                "remaining_probability": 0.0,
+                "state_count": 1,
+                "upper_bound": -1.1009907080826078
+              },
+              {
+                "cards_dealt": 1,
+                "complete": true,
+                "expected_bet": 5.0,
+                "expected_profit": -1.1009851201782017,
+                "lower_bound": -1.1009851201782017,
+                "processed_probability": 1.0,
+                "remaining_probability": 0.0,
+                "state_count": 12,
+                "upper_bound": -1.1009851201782017
+              }
+            ],
+            "ev_bound_per_unit": 24.0,
+            "ev_target": "standing-grid",
+            "expected_bet": 5.0,
+            "expected_profit": -1.1009879141304046,
+            "lower_bound": -1.1009879141304046,
+            "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION",
+            "upper_bound": -1.1009879141304046
+          },
+          "count_system": {
+            "name": "starting-count",
+            "tags": {
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 0,
+              "8": 0,
+              "9": 0,
+              "A": -2,
+              "J": -1,
+              "K": -1,
+              "Q": -1
+            }
+          }
+        },
+        {
+          "candidate": {
+            "bet_by_true_count": [
+              [
+                -99,
+                5
+              ],
+              [
+                2,
+                10
+              ],
+              [
+                4,
+                20
+              ]
+            ],
+            "index_by_key": {},
+            "insurance_true_count": null,
+            "name": "probe-conservative"
+          },
+          "certification": {
+            "certified": false,
+            "checkpoint_path": "results/staged-certified-search-checkpoints/stage-1/starting-count-probe-conservative.jsonl",
+            "complete": true,
+            "depth_results": [
+              {
+                "cards_dealt": 0,
+                "complete": true,
+                "expected_bet": 5.0,
+                "expected_profit": -1.1009907080826078,
+                "lower_bound": -1.1009907080826078,
+                "processed_probability": 1.0,
+                "remaining_probability": 0.0,
+                "state_count": 1,
+                "upper_bound": -1.1009907080826078
+              },
+              {
+                "cards_dealt": 1,
+                "complete": true,
+                "expected_bet": 5.0,
+                "expected_profit": -1.1009851201782017,
+                "lower_bound": -1.1009851201782017,
+                "processed_probability": 1.0,
+                "remaining_probability": 0.0,
+                "state_count": 12,
+                "upper_bound": -1.1009851201782017
+              }
+            ],
+            "ev_bound_per_unit": 24.0,
+            "ev_target": "standing-grid",
+            "expected_bet": 5.0,
+            "expected_profit": -1.1009879141304046,
+            "lower_bound": -1.1009879141304046,
+            "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION",
+            "upper_bound": -1.1009879141304046
+          },
+          "count_system": {
+            "name": "starting-count",
+            "tags": {
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 0,
+              "8": 0,
+              "9": 0,
+              "A": -2,
+              "J": -1,
+              "K": -1,
+              "Q": -1
+            }
+          }
+        },
+        {
+          "candidate": {
+            "bet_by_true_count": [
+              [
+                -99,
+                5
+              ],
+              [
+                1,
+                10
+              ],
+              [
+                2,
+                20
+              ]
+            ],
+            "index_by_key": {},
+            "insurance_true_count": null,
+            "name": "probe-aggressive"
+          },
+          "certification": {
+            "certified": false,
+            "checkpoint_path": "results/staged-certified-search-checkpoints/stage-1/starting-count-probe-aggressive.jsonl",
+            "complete": true,
+            "depth_results": [
+              {
+                "cards_dealt": 0,
+                "complete": true,
+                "expected_bet": 5.0,
+                "expected_profit": -1.1009907080826078,
+                "lower_bound": -1.1009907080826078,
+                "processed_probability": 1.0,
+                "remaining_probability": 0.0,
+                "state_count": 1,
+                "upper_bound": -1.1009907080826078
+              },
+              {
+                "cards_dealt": 1,
+                "complete": true,
+                "expected_bet": 5.0,
+                "expected_profit": -1.1009851201782017,
+                "lower_bound": -1.1009851201782017,
+                "processed_probability": 1.0,
+                "remaining_probability": 0.0,
+                "state_count": 12,
+                "upper_bound": -1.1009851201782017
+              }
+            ],
+            "ev_bound_per_unit": 24.0,
+            "ev_target": "standing-grid",
+            "expected_bet": 5.0,
+            "expected_profit": -1.1009879141304046,
+            "lower_bound": -1.1009879141304046,
+            "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION",
+            "upper_bound": -1.1009879141304046
+          },
+          "count_system": {
+            "name": "starting-count",
+            "tags": {
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 0,
+              "8": 0,
+              "9": 0,
+              "A": -2,
+              "J": -1,
+              "K": -1,
+              "Q": -1
+            }
+          }
+        },
+        {
+          "candidate": {
+            "bet_by_true_count": [
+              [
+                -99,
+                5
+              ]
+            ],
+            "index_by_key": {},
+            "insurance_true_count": null,
+            "name": "probe-flat"
+          },
+          "certification": {
+            "certified": false,
+            "checkpoint_path": "results/staged-certified-search-checkpoints/stage-1/hi-lo-spanish-probe-flat.jsonl",
+            "complete": true,
+            "depth_results": [
+              {
+                "cards_dealt": 0,
+                "complete": true,
+                "expected_bet": 5.0,
+                "expected_profit": -1.1009907080826078,
+                "lower_bound": -1.1009907080826078,
+                "processed_probability": 1.0,
+                "remaining_probability": 0.0,
+                "state_count": 1,
+                "upper_bound": -1.1009907080826078
+              },
+              {
+                "cards_dealt": 1,
+                "complete": true,
+                "expected_bet": 5.0,
+                "expected_profit": -1.1009851201782017,
+                "lower_bound": -1.1009851201782017,
+                "processed_probability": 1.0,
+                "remaining_probability": 0.0,
+                "state_count": 12,
+                "upper_bound": -1.1009851201782017
+              }
+            ],
+            "ev_bound_per_unit": 24.0,
+            "ev_target": "standing-grid",
+            "expected_bet": 5.0,
+            "expected_profit": -1.1009879141304046,
+            "lower_bound": -1.1009879141304046,
+            "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION",
+            "upper_bound": -1.1009879141304046
+          },
+          "count_system": {
+            "name": "hi-lo-spanish",
+            "tags": {
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 0,
+              "8": 0,
+              "9": 0,
+              "A": -1,
+              "J": -1,
+              "K": -1,
+              "Q": -1
+            }
+          }
+        },
+        {
+          "candidate": {
+            "bet_by_true_count": [
+              [
+                -99,
+                5
+              ],
+              [
+                2,
+                10
+              ],
+              [
+                4,
+                20
+              ]
+            ],
+            "index_by_key": {},
+            "insurance_true_count": null,
+            "name": "probe-conservative"
+          },
+          "certification": {
+            "certified": false,
+            "checkpoint_path": "results/staged-certified-search-checkpoints/stage-1/hi-lo-spanish-probe-conservative.jsonl",
+            "complete": true,
+            "depth_results": [
+              {
+                "cards_dealt": 0,
+                "complete": true,
+                "expected_bet": 5.0,
+                "expected_profit": -1.1009907080826078,
+                "lower_bound": -1.1009907080826078,
+                "processed_probability": 1.0,
+                "remaining_probability": 0.0,
+                "state_count": 1,
+                "upper_bound": -1.1009907080826078
+              },
+              {
+                "cards_dealt": 1,
+                "complete": true,
+                "expected_bet": 5.0,
+                "expected_profit": -1.1009851201782017,
+                "lower_bound": -1.1009851201782017,
+                "processed_probability": 1.0,
+                "remaining_probability": 0.0,
+                "state_count": 12,
+                "upper_bound": -1.1009851201782017
+              }
+            ],
+            "ev_bound_per_unit": 24.0,
+            "ev_target": "standing-grid",
+            "expected_bet": 5.0,
+            "expected_profit": -1.1009879141304046,
+            "lower_bound": -1.1009879141304046,
+            "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION",
+            "upper_bound": -1.1009879141304046
+          },
+          "count_system": {
+            "name": "hi-lo-spanish",
+            "tags": {
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 0,
+              "8": 0,
+              "9": 0,
+              "A": -1,
+              "J": -1,
+              "K": -1,
+              "Q": -1
+            }
+          }
+        }
+      ],
+      "method": "CERTIFICATION_AWARE_COUNT_AND_RAMP_SEARCH"
+    },
+    {
+      "best": {
+        "candidate": {
+          "bet_by_true_count": [
+            [
+              -99,
+              5
+            ]
+          ],
+          "index_by_key": {},
+          "insurance_true_count": null,
+          "name": "probe-flat"
+        },
+        "certification": {
+          "certified": false,
+          "checkpoint_path": "results/staged-certified-search-checkpoints/stage-2/starting-count-probe-flat.jsonl",
+          "complete": true,
+          "depth_results": [
+            {
+              "cards_dealt": 2,
+              "complete": true,
+              "expected_bet": 5.0,
+              "expected_profit": -1.1009794866556366,
+              "lower_bound": -1.1009794866556366,
+              "processed_probability": 1.0,
+              "remaining_probability": 0.0,
+              "state_count": 78,
+              "upper_bound": -1.1009794866556366
+            }
+          ],
+          "ev_bound_per_unit": 24.0,
+          "ev_target": "standing-grid",
+          "expected_bet": 5.0,
+          "expected_profit": -1.1009794866556366,
+          "lower_bound": -1.1009794866556366,
+          "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION",
+          "upper_bound": -1.1009794866556366
+        },
+        "count_system": {
+          "name": "starting-count",
+          "tags": {
+            "2": 1,
+            "3": 1,
+            "4": 1,
+            "5": 1,
+            "6": 1,
+            "7": 0,
+            "8": 0,
+            "9": 0,
+            "A": -2,
+            "J": -1,
+            "K": -1,
+            "Q": -1
+          }
+        }
+      },
+      "depths": [
+        2
+      ],
+      "eligible_count": 6,
+      "ev_target": "standing-grid",
+      "evaluated_count": 6,
+      "finalists": [
+        {
+          "candidate": {
+            "bet_by_true_count": [
+              [
+                -99,
+                5
+              ]
+            ],
+            "index_by_key": {},
+            "insurance_true_count": null,
+            "name": "probe-flat"
+          },
+          "certification": {
+            "certified": false,
+            "checkpoint_path": "results/staged-certified-search-checkpoints/stage-2/starting-count-probe-flat.jsonl",
+            "complete": true,
+            "depth_results": [
+              {
+                "cards_dealt": 2,
+                "complete": true,
+                "expected_bet": 5.0,
+                "expected_profit": -1.1009794866556366,
+                "lower_bound": -1.1009794866556366,
+                "processed_probability": 1.0,
+                "remaining_probability": 0.0,
+                "state_count": 78,
+                "upper_bound": -1.1009794866556366
+              }
+            ],
+            "ev_bound_per_unit": 24.0,
+            "ev_target": "standing-grid",
+            "expected_bet": 5.0,
+            "expected_profit": -1.1009794866556366,
+            "lower_bound": -1.1009794866556366,
+            "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION",
+            "upper_bound": -1.1009794866556366
+          },
+          "count_system": {
+            "name": "starting-count",
+            "tags": {
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 0,
+              "8": 0,
+              "9": 0,
+              "A": -2,
+              "J": -1,
+              "K": -1,
+              "Q": -1
+            }
+          }
+        },
+        {
+          "candidate": {
+            "bet_by_true_count": [
+              [
+                -99,
+                5
+              ],
+              [
+                2,
+                10
+              ],
+              [
+                4,
+                20
+              ]
+            ],
+            "index_by_key": {},
+            "insurance_true_count": null,
+            "name": "probe-conservative"
+          },
+          "certification": {
+            "certified": false,
+            "checkpoint_path": "results/staged-certified-search-checkpoints/stage-2/starting-count-probe-conservative.jsonl",
+            "complete": true,
+            "depth_results": [
+              {
+                "cards_dealt": 2,
+                "complete": true,
+                "expected_bet": 5.0,
+                "expected_profit": -1.1009794866556366,
+                "lower_bound": -1.1009794866556366,
+                "processed_probability": 1.0,
+                "remaining_probability": 0.0,
+                "state_count": 78,
+                "upper_bound": -1.1009794866556366
+              }
+            ],
+            "ev_bound_per_unit": 24.0,
+            "ev_target": "standing-grid",
+            "expected_bet": 5.0,
+            "expected_profit": -1.1009794866556366,
+            "lower_bound": -1.1009794866556366,
+            "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION",
+            "upper_bound": -1.1009794866556366
+          },
+          "count_system": {
+            "name": "starting-count",
+            "tags": {
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 0,
+              "8": 0,
+              "9": 0,
+              "A": -2,
+              "J": -1,
+              "K": -1,
+              "Q": -1
+            }
+          }
+        },
+        {
+          "candidate": {
+            "bet_by_true_count": [
+              [
+                -99,
+                5
+              ],
+              [
+                1,
+                10
+              ],
+              [
+                2,
+                20
+              ]
+            ],
+            "index_by_key": {},
+            "insurance_true_count": null,
+            "name": "probe-aggressive"
+          },
+          "certification": {
+            "certified": false,
+            "checkpoint_path": "results/staged-certified-search-checkpoints/stage-2/starting-count-probe-aggressive.jsonl",
+            "complete": true,
+            "depth_results": [
+              {
+                "cards_dealt": 2,
+                "complete": true,
+                "expected_bet": 5.0,
+                "expected_profit": -1.1009794866556366,
+                "lower_bound": -1.1009794866556366,
+                "processed_probability": 1.0,
+                "remaining_probability": 0.0,
+                "state_count": 78,
+                "upper_bound": -1.1009794866556366
+              }
+            ],
+            "ev_bound_per_unit": 24.0,
+            "ev_target": "standing-grid",
+            "expected_bet": 5.0,
+            "expected_profit": -1.1009794866556366,
+            "lower_bound": -1.1009794866556366,
+            "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION",
+            "upper_bound": -1.1009794866556366
+          },
+          "count_system": {
+            "name": "starting-count",
+            "tags": {
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 0,
+              "8": 0,
+              "9": 0,
+              "A": -2,
+              "J": -1,
+              "K": -1,
+              "Q": -1
+            }
+          }
+        },
+        {
+          "candidate": {
+            "bet_by_true_count": [
+              [
+                -99,
+                5
+              ]
+            ],
+            "index_by_key": {},
+            "insurance_true_count": null,
+            "name": "probe-flat"
+          },
+          "certification": {
+            "certified": false,
+            "checkpoint_path": "results/staged-certified-search-checkpoints/stage-2/hi-lo-spanish-probe-flat.jsonl",
+            "complete": true,
+            "depth_results": [
+              {
+                "cards_dealt": 2,
+                "complete": true,
+                "expected_bet": 5.0,
+                "expected_profit": -1.1009794866556366,
+                "lower_bound": -1.1009794866556366,
+                "processed_probability": 1.0,
+                "remaining_probability": 0.0,
+                "state_count": 78,
+                "upper_bound": -1.1009794866556366
+              }
+            ],
+            "ev_bound_per_unit": 24.0,
+            "ev_target": "standing-grid",
+            "expected_bet": 5.0,
+            "expected_profit": -1.1009794866556366,
+            "lower_bound": -1.1009794866556366,
+            "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION",
+            "upper_bound": -1.1009794866556366
+          },
+          "count_system": {
+            "name": "hi-lo-spanish",
+            "tags": {
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 0,
+              "8": 0,
+              "9": 0,
+              "A": -1,
+              "J": -1,
+              "K": -1,
+              "Q": -1
+            }
+          }
+        },
+        {
+          "candidate": {
+            "bet_by_true_count": [
+              [
+                -99,
+                5
+              ],
+              [
+                2,
+                10
+              ],
+              [
+                4,
+                20
+              ]
+            ],
+            "index_by_key": {},
+            "insurance_true_count": null,
+            "name": "probe-conservative"
+          },
+          "certification": {
+            "certified": false,
+            "checkpoint_path": "results/staged-certified-search-checkpoints/stage-2/hi-lo-spanish-probe-conservative.jsonl",
+            "complete": true,
+            "depth_results": [
+              {
+                "cards_dealt": 2,
+                "complete": true,
+                "expected_bet": 5.0,
+                "expected_profit": -1.1009794866556366,
+                "lower_bound": -1.1009794866556366,
+                "processed_probability": 1.0,
+                "remaining_probability": 0.0,
+                "state_count": 78,
+                "upper_bound": -1.1009794866556366
+              }
+            ],
+            "ev_bound_per_unit": 24.0,
+            "ev_target": "standing-grid",
+            "expected_bet": 5.0,
+            "expected_profit": -1.1009794866556366,
+            "lower_bound": -1.1009794866556366,
+            "method": "EXACT_HYPERGEOMETRIC_RANK_COMPOSITION_CERTIFICATION",
+            "upper_bound": -1.1009794866556366
+          },
+          "count_system": {
+            "name": "hi-lo-spanish",
+            "tags": {
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 0,
+              "8": 0,
+              "9": 0,
+              "A": -1,
+              "J": -1,
+              "K": -1,
+              "Q": -1
+            }
+          }
+        }
+      ],
+      "method": "CERTIFICATION_AWARE_COUNT_AND_RAMP_SEARCH"
+    }
+  ]
+}

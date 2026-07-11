@@ -11,6 +11,7 @@ from spanish_21.simulator import (
     Card,
     Hand,
     StrategyCandidate,
+    action_after_double,
     basic_action,
     best_action_for_state,
     bet_for_count,
@@ -176,6 +177,12 @@ class SimulatorTest(unittest.TestCase):
             GameConfig(), CountSystem(), candidate, available_bankroll=5,
         )
         self.assertEqual(len(limited), 1)
+
+    def test_redouble_after_split_is_explicit(self) -> None:
+        hand = Hand(["5", "6"], 10, doubled=True, double_count=1, from_split=True)
+        config = GameConfig(redouble_allowed=True, redouble_after_split=False)
+        action = action_after_double(hand, "6", config, peek_no_blackjack=True)
+        self.assertNotEqual(action, "double")
 
     def test_dealer_tail_and_soft_17_rules(self) -> None:
         self.assertEqual(dict(simulator._dealer_tail_distribution(("K", "Q", "2"), True)), {22: 1.0})
