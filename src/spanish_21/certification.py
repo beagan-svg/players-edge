@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import random
 import time
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass
@@ -11,7 +12,7 @@ from multiprocessing import Process, Queue
 from pathlib import Path
 from typing import Any
 
-from spanish_21.compositions import CompositionEvTarget, composition_ev
+from spanish_21.compositions import CompositionEvTarget, composition_ev, shuffled_rank_shoe
 from spanish_21.config import CountSystem, GameConfig
 from spanish_21.exact import RankCounts
 from spanish_21.simulator import RANK_LIST, StrategyCandidate, bet_for_count
@@ -203,6 +204,31 @@ class TailProbabilityResult:
 
 
 @dataclass(frozen=True)
+class TailSampleResult:
+    method: str
+    ev_target: str
+    complete: bool
+    cards_dealt: int
+    threshold: int
+    target_sample_count: int
+    sample_count: int
+    attempt_count: int
+    seed: int
+    tail_probability: float
+    average_ev_per_unit: float
+    standard_error: float
+    lower_95: float
+    upper_95: float
+    minimum_tail_probability: float
+    practical: bool
+    positive_95: bool
+    checkpoint_path: str | None
+
+    def as_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
 class BucketSearchItem:
     count_system: CountSystem
     bucket_result: BucketCertificationResult
@@ -358,6 +384,106 @@ def true_count_tail_probability_report(
         practical_thresholds=practical_thresholds,
         highest_practical_threshold=max(practical_thresholds) if practical_thresholds else None,
         minimum_tail_probability=minimum_tail_probability,
+    )
+
+
+def sample_true_count_tail_ev(
+    config: GameConfig,
+    count_system: CountSystem,
+    cards_dealt: int,
+    threshold: int,
+    sample_count: int,
+    seed: int,
+    ev_target: CompositionEvTarget = "bounded-no-split-redouble-player",
+    state_timeout_seconds: float | None = None,
+    minimum_tail_probability: float = 0.0,
+    max_attempts: int | None = None,
+    max_seconds: float | None = None,
+    checkpoint_path: str | None = None,
+) -> TailSampleResult:
+    if sample_count < 1:
+        raise ValueError("sample_count must be positive")
+    if minimum_tail_probability < 0:
+        raise ValueError("minimum_tail_probability cannot be negative")
+    if max_attempts is not None and max_attempts < sample_count:
+        raise ValueError("max_attempts must be at least sample_count")
+    if max_seconds is not None and max_seconds <= 0:
+        raise ValueError("max_seconds must be positive")
+    _validate_certification_limits(config, (cards_dealt,), None, None, None, state_timeout_seconds)
+    tail_probability = sum(
+        probability
+        for true_count, probability in true_count_probability_distribution(config, count_system, cards_dealt).items()
+        if true_count >= threshold
+    )
+    random_source = random.Random(seed)
+    checkpoint = Path(checkpoint_path) if checkpoint_path else None
+    if checkpoint:
+        checkpoint.parent.mkdir(parents=True, exist_ok=True)
+    ev_list: list[float] = []
+    if checkpoint and checkpoint.exists():
+        for line in checkpoint.read_text().splitlines():
+            if line.strip():
+                ev_list.append(float(json.loads(line)["composition_ev"]))
+    existing_sample_count = len(ev_list)
+    attempt_count = 0
+    skipped_accepted_samples = 0
+    started_at = time.monotonic()
+    attempt_limit = max_attempts or max(sample_count * 1000, sample_count)
+    output = checkpoint.open("a") if checkpoint else None
+    try:
+        while len(ev_list) < sample_count and attempt_count < attempt_limit:
+            if max_seconds is not None and time.monotonic() - started_at >= max_seconds:
+                break
+            attempt_count += 1
+            shoe = shuffled_rank_shoe(config, random_source)
+            removed_counts = tuple(shoe[:cards_dealt].count(rank) for rank in RANK_LIST)
+            if true_count_for_removed_counts(removed_counts, config, count_system) < threshold:
+                continue
+            if skipped_accepted_samples < existing_sample_count:
+                skipped_accepted_samples += 1
+                continue
+            rank_counts = rank_counts_after_removal(config, removed_counts)
+            state_ev = composition_ev_with_timeout(config, rank_counts, ev_target, state_timeout_seconds)
+            if state_ev is None:
+                continue
+            ev_list.append(state_ev)
+            if output:
+                output.write(json.dumps({"composition_ev": state_ev}, sort_keys=True) + "\n")
+                output.flush()
+    finally:
+        if output:
+            output.close()
+
+    if not ev_list:
+        raise RuntimeError("could not collect enough tail samples")
+    average = sum(ev_list) / len(ev_list)
+    if len(ev_list) > 1:
+        variance = sum((value - average) ** 2 for value in ev_list) / (len(ev_list) - 1)
+        standard_error = (variance / len(ev_list)) ** 0.5
+    else:
+        standard_error = 0.0
+    lower_95 = average - 1.96 * standard_error
+    upper_95 = average + 1.96 * standard_error
+    practical = tail_probability >= minimum_tail_probability
+    return TailSampleResult(
+        method="SAMPLED_REACHABLE_TRUE_COUNT_TAIL_EV",
+        ev_target=ev_target,
+        complete=len(ev_list) >= sample_count,
+        cards_dealt=cards_dealt,
+        threshold=threshold,
+        target_sample_count=sample_count,
+        sample_count=len(ev_list),
+        attempt_count=attempt_count,
+        seed=seed,
+        tail_probability=tail_probability,
+        average_ev_per_unit=average,
+        standard_error=standard_error,
+        lower_95=lower_95,
+        upper_95=upper_95,
+        minimum_tail_probability=minimum_tail_probability,
+        practical=practical,
+        positive_95=lower_95 > 0,
+        checkpoint_path=str(checkpoint) if checkpoint else None,
     )
 
 

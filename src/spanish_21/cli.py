@@ -15,6 +15,7 @@ from spanish_21.certification import (
     certify_true_count_buckets,
     certify_true_count_tail,
     run_bucket_certification_job,
+    sample_true_count_tail_ev,
     search_bucket_counts_from_checkpoint,
     true_count_tail_probability_report,
 )
@@ -236,6 +237,11 @@ def main() -> None:
         help="Report exact true-count and tail probabilities for a depth.",
     )
     parser.add_argument(
+        "--sample-count-tail",
+        action="store_true",
+        help="Sample reachable compositions in a true-count tail and evaluate exact composition EV.",
+    )
+    parser.add_argument(
         "--search-certified-buckets",
         action="store_true",
         help="Search tag systems against an existing true-count bucket checkpoint.",
@@ -279,6 +285,8 @@ def main() -> None:
     parser.add_argument("--bucket-job-checkpoint-dir")
     parser.add_argument("--tail-cards-dealt", type=int)
     parser.add_argument("--tail-threshold", type=int)
+    parser.add_argument("--tail-samples", type=int, default=50)
+    parser.add_argument("--tail-max-attempts", type=int)
     parser.add_argument("--minimum-tail-probability", type=float, default=0.0)
     parser.add_argument("--certify-max-states", type=int)
     parser.add_argument("--bucket-search-max-counts", type=int)
@@ -506,6 +514,29 @@ def main() -> None:
             argument.minimum_tail_probability,
         )
         payload = probability_report.as_dict()
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        if argument.output_json:
+            Path(argument.output_json).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+        return
+
+    if argument.sample_count_tail:
+        if argument.tail_cards_dealt is None or argument.tail_threshold is None:
+            raise ValueError("--sample-count-tail requires --tail-cards-dealt and --tail-threshold")
+        sample_result = sample_true_count_tail_ev(
+            game_config,
+            count_system_list[0],
+            argument.tail_cards_dealt,
+            argument.tail_threshold,
+            argument.tail_samples,
+            argument.seed,
+            ev_target=argument.composition_ev_target,
+            state_timeout_seconds=argument.certify_state_timeout,
+            minimum_tail_probability=argument.minimum_tail_probability,
+            max_attempts=argument.tail_max_attempts,
+            max_seconds=argument.certify_max_seconds,
+            checkpoint_path=argument.certify_checkpoint,
+        )
+        payload = sample_result.as_dict()
         print(json.dumps(payload, indent=2, sort_keys=True))
         if argument.output_json:
             Path(argument.output_json).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")

@@ -13,6 +13,7 @@ from spanish_21.certification import (
     rank_counts_after_removal,
     removed_count_probability,
     run_bucket_certification_job,
+    sample_true_count_tail_ev,
     search_bucket_counts_from_checkpoint,
     true_count_for_removed_counts,
     true_count_probability_distribution,
@@ -65,6 +66,22 @@ class CertificationTest(unittest.TestCase):
         report = true_count_tail_probability_report(config, CountSystem(), 0, minimum_tail_probability=0.5)
         self.assertEqual(report.practical_thresholds, (0,))
         self.assertEqual(report.highest_practical_threshold, 0)
+
+    def test_tail_sampler_returns_deterministic_samples(self) -> None:
+        config = GameConfig(deck_count=1)
+        result = sample_true_count_tail_ev(
+            config,
+            CountSystem(),
+            cards_dealt=2,
+            threshold=-99,
+            sample_count=3,
+            seed=7,
+            ev_target="standing-grid",
+            max_attempts=3,
+        )
+        self.assertEqual(result.sample_count, 3)
+        self.assertEqual(result.attempt_count, 3)
+        self.assertEqual(result.tail_probability, 1.0)
 
     def test_composition_timeout_wrapper_returns_value(self) -> None:
         config = GameConfig(deck_count=1)

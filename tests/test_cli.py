@@ -87,6 +87,22 @@ class CliTest(unittest.TestCase):
             output = self.run_cli("--count-tail-probabilities", "--tail-cards-dealt", "4")
             self.assertIn("fake-tail-probability", output)
 
+        with patch.object(cli, "sample_true_count_tail_ev") as sample_mock:
+            sample_mock.return_value.as_dict.return_value = {
+                "method": "fake-tail-sample",
+                "positive_95": True,
+            }
+            output = self.run_cli(
+                "--sample-count-tail",
+                "--tail-cards-dealt",
+                "100",
+                "--tail-threshold",
+                "3",
+                "--tail-samples",
+                "2",
+            )
+            self.assertIn("fake-tail-sample", output)
+
         with patch.object(cli, "search_bucket_counts_from_checkpoint") as bucket_search_mock:
             bucket_search_mock.return_value.as_dict.return_value = {
                 "method": "fake-bucket-search",

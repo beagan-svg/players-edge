@@ -1,0 +1,20 @@
+{
+  "attempt_count": 94,
+  "average_ev_per_unit": -0.0015260618917212073,
+  "cards_dealt": 100,
+  "checkpoint_path": "results/sample-tail-no-split-depth100-tc3.jsonl",
+  "complete": false,
+  "ev_target": "bounded-no-split-redouble-player",
+  "lower_95": -0.005115794784480176,
+  "method": "SAMPLED_REACHABLE_TRUE_COUNT_TAIL_EV",
+  "minimum_tail_probability": 0.001,
+  "positive_95": false,
+  "practical": true,
+  "sample_count": 29,
+  "seed": 20260711,
+  "standard_error": 0.0018314963738566168,
+  "tail_probability": 0.24847101364660468,
+  "target_sample_count": 50,
+  "threshold": 3,
+  "upper_95": 0.0020636710010377615
+}
