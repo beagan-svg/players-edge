@@ -377,7 +377,8 @@ class SimulatorTest(unittest.TestCase):
         self.assertEqual(simulator.parse_index_key("hard-16-vs-10"), ("hard-16-vs-10", "stand", "ge"))
         self.assertEqual(simulator.parse_index_key("hard-16-vs-10:hit"), ("hard-16-vs-10", "hit", "ge"))
         self.assertEqual(simulator.parse_index_key("hard-16-vs-10:hit:lt"), ("hard-16-vs-10", "hit", "lt"))
-        self.assertEqual(simulator.parse_index_key("hard-16-vs-10:hit:oops"), ("hard-16-vs-10:hit", "oops", "ge"))
+        with self.assertRaises(ValueError):
+            simulator.parse_index_key("hard-16-vs-10:hit:oops")
 
         candidate = StrategyCandidate("indices", ((-99, 5),), {
             "hard-16-vs-10:stand:ge": 2,
@@ -439,16 +440,15 @@ class SimulatorTest(unittest.TestCase):
             )
             self.assertIn(surrender_action, {"stand", "hit", "surrender"})
 
-    def test_illegal_post_double_hit_is_defensively_blocked(self) -> None:
+    def test_illegal_post_double_hit_fails_loudly(self) -> None:
         hand = Hand(["9", "7"], 10, doubled=True, double_count=1)
         state = {"running_count": 0.0, "cards_seen": 0.0, "cards_dealt": 0.0}
         candidate = StrategyCandidate("forced", ((-99, 5),), {})
-        with patch.object(simulator, "indexed_action", return_value="hit"):
-            result = play_hand(
+        with patch.object(simulator, "indexed_action", return_value="hit"), self.assertRaises(ValueError):
+            play_hand(
                 hand, "K", [Card("2", "clubs")], state,
                 GameConfig(), CountSystem(), candidate,
             )
-        self.assertEqual(result[0].card_list, ["9", "7"])
 
     def test_settlement_every_tier_and_comparison(self) -> None:
         dealer_18 = ["K", "8"]

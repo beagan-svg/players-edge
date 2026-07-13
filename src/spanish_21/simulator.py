@@ -134,11 +134,8 @@ def hand_value(card_list: Iterable[CardLike]) -> tuple[int, bool]:
     """Return ``(best_total, is_soft)``, demoting aces from 11 to 1 to avoid busting."""
     if isinstance(card_list, tuple):
         return _hand_value_by_rank_tuple(card_list)
-    if isinstance(card_list, list) and (not card_list or isinstance(card_list[0], str)):
-        try:
-            return _hand_value_by_rank_tuple(tuple(card_list))
-        except KeyError:
-            pass
+    if isinstance(card_list, list) and all(isinstance(card, str) for card in card_list):
+        return _hand_value_by_rank_tuple(tuple(card_list))
     return _hand_value_by_rank_tuple(tuple(card_rank(card) for card in card_list))
 
 
@@ -1430,8 +1427,8 @@ def legal_actions(
 def parse_index_key(key: str) -> tuple[str, str, str]:
     """Split an index key into ``(state, action, direction)``.
 
-    Accepts ``state``, ``state:action``, and ``state:action:direction`` forms;
-    an unrecognized direction falls back to ``ge`` so partial keys stay legal.
+    Accepts ``state``, ``state:action``, and ``state:action:direction`` forms.
+    Direction must be ``ge`` or ``lt`` when it is present.
     """
     part_list = key.rsplit(":", 2)
     if len(part_list) == 1:
@@ -1441,7 +1438,7 @@ def parse_index_key(key: str) -> tuple[str, str, str]:
         return state, action, "ge"
     state, action, direction = part_list
     if direction not in {"ge", "lt"}:
-        return key.rsplit(":", 1)[0], key.rsplit(":", 1)[1], "ge"
+        raise ValueError(f"invalid index direction: {direction}")
     return state, action, direction
 
 
@@ -1617,10 +1614,10 @@ def play_hand(
                 continue
             if action == "stand":
                 break
-            if active_hand.doubled:
-                # Illegal indexed hits cannot silently become real post-double hits.
-                break
-            active_hand.card_list.append(draw_card(shoe_list, count_state, count_system))
+            if action == "hit" and not active_hand.doubled:
+                active_hand.card_list.append(draw_card(shoe_list, count_state, count_system))
+                continue
+            raise ValueError(f"illegal action selected: {action}")
         finished_hand_list.append(active_hand)
         hand_index += 1
     return finished_hand_list

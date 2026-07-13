@@ -142,9 +142,7 @@ def _index_true_count(
 ) -> int:
     if basis == "live":
         return true_count(live_count_state, config)
-    if basis == "walker":
-        return true_count(_count_state_after_player_hand(round_start_count_state, card_list, count_system), config)
-    raise ValueError("count basis must be live or walker")  # pragma: no cover - protected by argparse and type hints
+    return true_count(_count_state_after_player_hand(round_start_count_state, card_list, count_system), config)
 
 
 def _branch_profit(
