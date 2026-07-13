@@ -44,6 +44,15 @@ def candidate_to_dict(candidate) -> dict:
     }
 
 
+def count_system_to_dict(count_system: CountSystem) -> dict:
+    return {
+        "name": count_system.name,
+        "tags": count_system.tags,
+        "tag_offset_mode": count_system.tag_offset_mode,
+        "initial_running_count": count_system.initial_running_count,
+    }
+
+
 def _saved_result_payload(payload: dict, candidate_rank: int) -> dict:
     if candidate_rank < 1:
         raise ValueError("candidate rank must be positive")
@@ -117,10 +126,7 @@ def score_to_dict(score) -> dict:
 def count_score_to_dict(count_result) -> dict:
     return {
         "index": count_result.index,
-        "count_system": {
-            "name": count_result.count_system.name,
-            "tags": count_result.count_system.tags,
-        },
+        "count_system": count_system_to_dict(count_result.count_system),
         "score": score_to_dict(count_result.score),
     }
 
@@ -545,6 +551,7 @@ def main() -> None:
         validation_output_list = [score_to_dict(score) for score in validation_score_list]
         for result in validation_output_list:
             result["count_system"] = candidate_count_system.name
+            result["count_system_detail"] = count_system_to_dict(candidate_count_system)
             result["tags"] = candidate_count_system.tags
         if argument.compare_spread_only or argument.compare_index_components:
             for result_index in range(1, len(validation_score_list)):

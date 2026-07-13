@@ -9,8 +9,9 @@ from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, replace
 from pathlib import Path
+from typing import Literal
 
-from spanish_21.cli import candidate_from_file, count_system_from_file
+from spanish_21.cli import candidate_from_file, count_system_from_file, count_system_to_dict
 from spanish_21.config import CountSystem, GameConfig
 from spanish_21.simulator import (
     VALUE_BY_RANK,
@@ -34,7 +35,7 @@ from spanish_21.simulator import (
 )
 
 BucketKey = tuple[str, int, str]
-CountBasis = str
+CountBasis = Literal["live", "walker"]
 
 
 def _rule_matches(direction: str, threshold: int, true_count_value: int) -> bool:
@@ -103,12 +104,7 @@ def write_candidate_file(
             "index_by_key": index_sheet,
             "insurance_true_count": base_candidate.insurance_true_count,
         },
-        "count_system": {
-            "name": count_system.name,
-            "tags": count_system.tags,
-            "tag_offset_mode": count_system.tag_offset_mode,
-            "initial_running_count": count_system.initial_running_count,
-        },
+        "count_system": count_system_to_dict(count_system),
     }
     Path(path).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
 
@@ -148,7 +144,7 @@ def _index_true_count(
         return true_count(live_count_state, config)
     if basis == "walker":
         return true_count(_count_state_after_player_hand(round_start_count_state, card_list, count_system), config)
-    raise ValueError("count basis must be live or walker")
+    raise ValueError("count basis must be live or walker")  # pragma: no cover - protected by argparse and type hints
 
 
 def _branch_profit(
@@ -397,7 +393,7 @@ def main() -> None:
     if argument.output_json:
         Path(argument.output_json).write_text(json.dumps({
             "game_config": asdict(config),
-            "count_system": {"name": count_system.name, "tags": count_system.tags},
+            "count_system": count_system_to_dict(count_system),
             "candidate": {
                 "name": candidate.name,
                 "bet_by_true_count": candidate.bet_by_true_count,

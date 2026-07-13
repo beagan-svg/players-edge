@@ -144,6 +144,8 @@ class CliTest(unittest.TestCase):
             self.assertEqual(payload["search_config"]["seed"], 99)
             self.assertEqual(payload["results"][0]["candidate"]["name"], "cli-test")
             self.assertEqual(payload["results"][0]["count_system"], "starting-count")
+            self.assertEqual(payload["results"][0]["count_system_detail"]["tag_offset_mode"], "centered")
+            self.assertEqual(payload["results"][0]["count_system_detail"]["initial_running_count"], 0.0)
 
             with patch.object(cli, "validate_candidate", return_value=score):
                 rule_output = self.run_cli(
@@ -159,6 +161,15 @@ class CliTest(unittest.TestCase):
         summary = cli.paired_delta_summary(variant, baseline)
         self.assertEqual(summary["average"], 4)
         self.assertGreater(summary["standard_error"], 0)
+
+    def test_count_system_to_dict_includes_count_mode(self) -> None:
+        count = CountSystem("raw-start", dict.fromkeys(CountSystem().tags, 0), "raw", -20)
+        self.assertEqual(cli.count_system_to_dict(count), {
+            "name": "raw-start",
+            "tags": count.tags,
+            "tag_offset_mode": "raw",
+            "initial_running_count": -20,
+        })
 
     def test_candidate_from_file_supports_every_payload_shape(self) -> None:
         candidate_dict = cli.candidate_to_dict(CANDIDATE)

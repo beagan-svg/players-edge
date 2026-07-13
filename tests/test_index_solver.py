@@ -178,6 +178,8 @@ class IndexSolverTest(unittest.TestCase):
             self.assertEqual(payload["game_config"]["true_count_rounding"], "nearest")
             self.assertFalse(payload["game_config"]["bonus_after_split"])
             self.assertEqual(payload["count_basis"], "walker")
+            self.assertEqual(payload["count_system"]["tag_offset_mode"], "centered")
+            self.assertEqual(payload["count_system"]["initial_running_count"], 0.0)
             self.assertIn("results", payload)
 
     def test_main_rejects_single_session(self) -> None:
