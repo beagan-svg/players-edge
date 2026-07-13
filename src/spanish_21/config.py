@@ -104,6 +104,11 @@ class GameConfig:
     burn_card_count: int = 1
     burn_cards_visible: bool = False
     true_count_rounding: str = "floor"
+    basic_strategy_table_path: str | None = None
+    strategy_ev_model: str = "infinite"
+    finite_ev_max_cards_remaining: int = 96
+    split_dealer_model: str = "exact"
+    finite_split_max_cards_remaining: int = 96
 
     def __post_init__(self) -> None:
         if self.deck_count < 1 or self.player_count < 1:
@@ -120,12 +125,25 @@ class GameConfig:
             raise ValueError("burn_card_count is outside the shoe")
         if self.true_count_rounding not in {"floor", "truncate", "nearest"}:
             raise ValueError("true_count_rounding must be floor, truncate, or nearest")
+        if self.basic_strategy_table_path is not None and not self.basic_strategy_table_path:
+            raise ValueError("basic_strategy_table_path cannot be empty")
+        if self.strategy_ev_model not in {"infinite", "finite"}:
+            raise ValueError("strategy_ev_model must be infinite or finite")
+        if self.finite_ev_max_cards_remaining < 0:
+            raise ValueError("finite_ev_max_cards_remaining cannot be negative")
+        if self.split_dealer_model not in {"exact", "infinite"}:
+            raise ValueError("split_dealer_model must be exact or infinite")
+        if self.finite_split_max_cards_remaining < 0:
+            raise ValueError("finite_split_max_cards_remaining cannot be negative")
 
 
 @dataclass(frozen=True)
 class CountSystem:
     name: str = "starting-count"
     tags: dict[str, int] = field(default_factory=lambda: STARTING_COUNT_TAGS)
+    tag_offset_mode: str = "centered"
+    initial_running_count: float = 0.0
+    _tag_offset: float = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if set(self.tags) != set(STARTING_COUNT_TAGS):
@@ -134,12 +152,16 @@ class CountSystem:
             raise ValueError("count system name cannot be empty")
         if any(type(tag) is not int for tag in self.tags.values()):
             raise ValueError("count tags must be integers")
+        if self.tag_offset_mode not in {"centered", "raw"}:
+            raise ValueError("tag_offset_mode must be centered or raw")
         object.__setattr__(self, "tags", dict(self.tags))
+        offset = 0.0 if self.tag_offset_mode == "raw" else sum(self.tags.values()) / len(self.tags)
+        object.__setattr__(self, "_tag_offset", offset)
 
     @property
     def tag_offset(self) -> float:
         """Expected tag per exposed card; centering supports balanced and unbalanced counts."""
-        return sum(self.tags.values()) / len(self.tags)
+        return self._tag_offset
 
 
 @dataclass(frozen=True)

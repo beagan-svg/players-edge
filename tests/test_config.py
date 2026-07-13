@@ -17,6 +17,10 @@ class ConfigTest(unittest.TestCase):
             {"max_double_count": 0}, {"burn_card_count": -1},
             {"burn_card_count": 48, "deck_count": 1},
             {"true_count_rounding": "sideways"},
+            {"strategy_ev_model": "sideways"},
+            {"finite_ev_max_cards_remaining": -1},
+            {"split_dealer_model": "sideways"},
+            {"finite_split_max_cards_remaining": -1},
         ]
         for kwargs in invalid_kwargs:
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
@@ -31,11 +35,16 @@ class ConfigTest(unittest.TestCase):
         bad_tags["A"] = 0.5
         with self.assertRaises(ValueError):
             CountSystem("fractional", bad_tags)
+        with self.assertRaises(ValueError):
+            CountSystem("bad-mode", STARTING_COUNT_TAGS, "sideways")
 
         source = dict(STARTING_COUNT_TAGS)
         system = CountSystem("copy", source)
         source["A"] = 999
         self.assertEqual(system.tags["A"], -2)
+        raw = CountSystem("raw", dict.fromkeys(STARTING_COUNT_TAGS, 1), "raw", -20)
+        self.assertEqual(raw.tag_offset, 0)
+        self.assertEqual(raw.initial_running_count, -20)
 
     def test_search_config_rejects_nonpositive_work(self) -> None:
         for kwargs in (

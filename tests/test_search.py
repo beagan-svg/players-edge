@@ -1,4 +1,7 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from spanish_21 import candidates, search
@@ -135,6 +138,179 @@ class SearchTest(unittest.TestCase):
         self.assertIn(probe_score.candidate.name, {c.name for c in candidates.count_probe_candidate_list()})
         ranked = search.search_count_system_probes(game, config, [count])
         self.assertEqual(ranked[0][0], count)
+
+    def test_exhaustive_count_systems_tie_faces_and_cover_grid(self) -> None:
+        self.assertEqual(candidates.exhaustive_count_system_count(-1, 1), 3 ** 10)
+        first = next(candidates.exhaustive_count_system_iter(-1, 1))
+        self.assertEqual(first.tags["A"], -1)
+        self.assertEqual(first.tags["J"], first.tags["Q"])
+        self.assertEqual(first.tags["Q"], first.tags["K"])
+        self.assertEqual(candidates.exhaustive_count_system_from_index(0, -1, 1), first)
+        tenth = candidates.exhaustive_count_system_from_index(10, -1, 1)
+        self.assertEqual(tenth, list(candidates.exhaustive_count_system_iter(-1, 1))[10])
+        sample = candidates.sampled_exhaustive_count_indices(5, 99, -1, 1)
+        self.assertEqual(sample, candidates.sampled_exhaustive_count_indices(5, 99, -1, 1))
+        self.assertEqual(len(sample), len(set(sample)))
+        self.assertEqual(candidates.exhaustive_count_system_index(tenth.tags, -1, 1), 10)
+        balanced_sample = candidates.sampled_balanced_count_system_list(5, 99, -1, 1)
+        self.assertEqual(balanced_sample, candidates.sampled_balanced_count_system_list(5, 99, -1, 1))
+        self.assertTrue(all(candidates.count_tag_sum(count.tags) == 0 for _, count in balanced_sample))
+        practical = candidates.practical_exhaustive_candidate()
+        self.assertEqual(practical.bet_by_true_count, ((-99, 5), (2, 10), (3, 20)))
+        self.assertEqual(practical.index_by_key["hard-16-vs-10:surrender:ge"], 0)
+        self.assertEqual(candidates.exhaustive_candidate_by_name("play-all"), practical)
+        self.assertEqual(candidates.exhaustive_candidate_by_name("play-all-tc2-ramp"), practical)
+        self.assertEqual(
+            candidates.exhaustive_candidate_by_name("wong-tc1-max").bet_by_true_count,
+            ((-99, 0), (1, 20)),
+        )
+        with self.assertRaises(ValueError):
+            candidates.exhaustive_candidate_by_name("sideways")
+        with self.assertRaises(ValueError):
+            candidates.exhaustive_count_system_from_index(3 ** 10, -1, 1)
+        with self.assertRaises(ValueError):
+            candidates.sampled_exhaustive_count_indices(0, 99, -1, 1)
+
+    def test_local_count_system_list_varies_near_center_and_ties_faces(self) -> None:
+        center = {
+            "A": -2, "2": -2, "3": 0, "4": 1, "5": 1, "6": 1,
+            "7": 1, "8": 0, "9": -1, "J": -2, "Q": -2, "K": -2,
+        }
+        self.assertEqual(candidates.count_tag_sum(center), -7)
+        local_list = candidates.local_count_system_list(center, -2, 2, 1)
+        self.assertEqual(len(local_list), 17_496)
+        self.assertIn(center, [system.tags for _, system in local_list])
+        self.assertTrue(all(system.tags["J"] == system.tags["Q"] == system.tags["K"] for _, system in local_list))
+        balanced_list = candidates.local_count_system_list(center, -2, 2, 1, balanced_only=True)
+        self.assertTrue(balanced_list)
+        self.assertTrue(all(candidates.count_tag_sum(system.tags) == 0 for _, system in balanced_list))
+        with self.assertRaises(ValueError):
+            candidates.local_count_system_list(center, -2, 2, -1)
+        untied = dict(center)
+        untied["Q"] = -1
+        with self.assertRaises(ValueError):
+            candidates.local_count_system_list(untied, -2, 2, 1)
+
+    def test_exhaustive_count_sweep_keeps_best_and_checkpoints(self) -> None:
+        game = GameConfig()
+        candidate = candidates.practical_exhaustive_candidate()
+        config = SearchConfig(rounds=1, sessions_per_candidate=1, worker_count=1)
+
+        def fake_validate(_game, count, _config, _candidate):
+            profit = count.tags["A"]
+            return search.CandidateScore(candidate, float(profit), 1.0, [float(profit)])
+
+        with tempfile.TemporaryDirectory() as directory, patch.object(search, "validate_candidate", side_effect=fake_validate):
+            checkpoint = f"{directory}/counts.jsonl"
+            snapshot = f"{directory}/top.json"
+            result_list = search.exhaustive_count_sweep(
+                game, config, candidate, -1, 1, top_count=2,
+                checkpoint_path=checkpoint, max_count_systems=5,
+                top_snapshot_path=snapshot, top_snapshot_interval=2,
+            )
+            self.assertEqual(len(Path(checkpoint).read_text().splitlines()), 5)
+            snapshot_payload = json.loads(Path(snapshot).read_text())
+            self.assertEqual(snapshot_payload["completed"], 5)
+            self.assertEqual(len(snapshot_payload["results"]), 2)
+            self.assertEqual(len(result_list), 2)
+            self.assertGreaterEqual(result_list[0].score.average_profit, result_list[1].score.average_profit)
+
+    def test_exhaustive_count_sweep_shards_and_resumes_by_global_index(self) -> None:
+        game = GameConfig()
+        candidate = candidates.practical_exhaustive_candidate()
+        config = SearchConfig(rounds=1, sessions_per_candidate=1, worker_count=1)
+
+        def fake_validate(_game, count, _config, _candidate):
+            profit = count.tags["A"]
+            return search.CandidateScore(candidate, float(profit), 1.0, [float(profit)])
+
+        with tempfile.TemporaryDirectory() as directory, patch.object(search, "validate_candidate", side_effect=fake_validate):
+            shard_checkpoint = f"{directory}/shard.jsonl"
+            search.exhaustive_count_sweep(
+                game, config, candidate, -1, 0, top_count=1,
+                checkpoint_path=shard_checkpoint, max_count_systems=3,
+                shard_index=1, shard_count=2,
+            )
+            shard_lines = [json.loads(line) for line in Path(shard_checkpoint).read_text().splitlines()]
+            self.assertEqual([line["index"] for line in shard_lines], [1, 3, 5])
+
+            resume_checkpoint = f"{directory}/resume.jsonl"
+            Path(resume_checkpoint).write_text(json.dumps({"index": 4}) + "\n")
+            search.exhaustive_count_sweep(
+                game, config, candidate, -1, 0, top_count=1,
+                checkpoint_path=resume_checkpoint, resume=True, max_count_systems=2,
+            )
+            resume_lines = [json.loads(line) for line in Path(resume_checkpoint).read_text().splitlines()]
+            self.assertEqual([line["index"] for line in resume_lines], [4, 5, 6])
+
+    def test_exhaustive_count_sweep_can_sample_the_full_grid(self) -> None:
+        game = GameConfig()
+        candidate = candidates.practical_exhaustive_candidate()
+        config = SearchConfig(rounds=1, sessions_per_candidate=1, worker_count=1, seed=77)
+
+        def fake_validate(_game, count, _config, _candidate):
+            return search.CandidateScore(candidate, float(count.tags["A"]), 1.0, [float(count.tags["A"])])
+
+        with tempfile.TemporaryDirectory() as directory, patch.object(search, "validate_candidate", side_effect=fake_validate):
+            checkpoint = f"{directory}/sample.jsonl"
+            search.exhaustive_count_sweep(
+                game,
+                config,
+                candidate,
+                -1,
+                1,
+                top_count=2,
+                checkpoint_path=checkpoint,
+                sample_count_systems=5,
+                sample_seed=88,
+            )
+            sampled_indices = [json.loads(line)["index"] for line in Path(checkpoint).read_text().splitlines()]
+        self.assertEqual(sampled_indices, list(candidates.sampled_exhaustive_count_indices(5, 88, -1, 1)))
+        with self.assertRaises(ValueError):
+            search.exhaustive_count_sweep_batch(game, config, candidate, [(0, CountSystem())], 0)
+        with self.assertRaises(ValueError):
+            search.exhaustive_count_sweep_batch(
+                game, config, candidate, [(0, CountSystem())], 1, progress_interval=-1,
+            )
+
+    def test_staged_exhaustive_count_sweep_promotes_survivors(self) -> None:
+        game = GameConfig()
+        candidate = candidates.practical_exhaustive_candidate()
+        config = SearchConfig(rounds=1, sessions_per_candidate=1, worker_count=1)
+        stage_list = [
+            search.CountSearchStage("screen", 1, 1, 3),
+            search.CountSearchStage("final", 2, 1, 2, seed_offset=10),
+        ]
+
+        def fake_validate(_game, count, stage_config, _candidate):
+            profit = count.tags["A"] * 10 + count.tags["2"] + stage_config.rounds
+            return search.CandidateScore(candidate, float(profit), 1.0, [float(profit)])
+
+        with tempfile.TemporaryDirectory() as directory, patch.object(search, "validate_candidate", side_effect=fake_validate):
+            result_list = search.staged_exhaustive_count_sweep(
+                game,
+                config,
+                candidate,
+                stage_list,
+                -1,
+                0,
+                checkpoint_dir=directory,
+                max_count_systems=5,
+            )
+            self.assertEqual(len(result_list), 2)
+            self.assertEqual(len(result_list[0].result_list), 3)
+            self.assertEqual(len(result_list[1].result_list), 2)
+            self.assertGreaterEqual(
+                result_list[1].result_list[0].score.average_profit,
+                result_list[1].result_list[1].score.average_profit,
+            )
+            self.assertTrue((Path(directory) / "01-screen.jsonl").exists())
+            self.assertTrue((Path(directory) / "02-final.jsonl").exists())
+
+        with self.assertRaises(ValueError):
+            search.CountSearchStage("bad", 0, 1, 1)
+        with self.assertRaises(ValueError):
+            search.staged_exhaustive_count_sweep(game, config, candidate, [])
 
     def test_session_seed_and_notebook_safe_mapping(self) -> None:
         config = SearchConfig(seed=10)

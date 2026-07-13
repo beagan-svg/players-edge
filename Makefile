@@ -1,6 +1,7 @@
 .PHONY: help install lint typecheck test coverage check
 
-PYTHON ?= python3
+PYTHON ?= .venv/bin/python
+BOOTSTRAP_PYTHON ?= python3
 SRC := src
 TESTS := tests
 export PYTHONPATH := $(SRC)
@@ -15,8 +16,12 @@ help:
 	@echo "  check      Run lint, typecheck, and coverage (the CI gate)"
 
 install:
-	$(PYTHON) -m venv .venv
-	. .venv/bin/activate && $(PYTHON) -m pip install --upgrade pip && $(PYTHON) -m pip install -e ".[dev]"
+	$(BOOTSTRAP_PYTHON) -m venv .venv
+	if command -v uv >/dev/null; then \
+		uv pip install --python .venv/bin/python -e ".[dev]"; \
+	else \
+		.venv/bin/python -m pip install --upgrade pip && .venv/bin/python -m pip install -e ".[dev]"; \
+	fi
 
 lint:
 	ruff check $(SRC) $(TESTS)
