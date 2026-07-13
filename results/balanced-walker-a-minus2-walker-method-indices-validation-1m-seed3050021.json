@@ -1,0 +1,367 @@
+{
+  "game_config": {
+    "basic_strategy_table_path": null,
+    "bonus_after_split": false,
+    "burn_card_count": 1,
+    "burn_cards_visible": false,
+    "dealer_blackjack_original_bets_only": true,
+    "dealer_hits_soft_17": true,
+    "dealer_peeks": true,
+    "deck_count": 5,
+    "double_after_split": true,
+    "double_down_rescue": true,
+    "enforce_bankroll": false,
+    "finite_ev_max_cards_remaining": 96,
+    "finite_split_max_cards_remaining": 96,
+    "initial_surrender_allowed": true,
+    "max_bet": 20,
+    "max_double_count": 3,
+    "max_split_hands": 4,
+    "min_bet": 5,
+    "penetration": 0.75,
+    "player_count": 3,
+    "redouble_allowed": true,
+    "split_dealer_model": "exact",
+    "starting_bankroll": 500,
+    "strategy_ev_model": "infinite",
+    "true_count_rounding": "nearest"
+  },
+  "results": [
+    {
+      "average_maximum_drawdown": 9043.125,
+      "average_profit": 27043.125,
+      "candidate": {
+        "bet_by_true_count": [
+          [
+            -99,
+            5
+          ],
+          [
+            2,
+            20
+          ]
+        ],
+        "index_by_key": {},
+        "insurance_true_count": null,
+        "name": "balanced-walker-a-minus2-walker-method-indices-spread-only"
+      },
+      "count_system": "balanced-walker-a-minus2",
+      "final_bankroll_percentiles": {
+        "p05": 17866.375,
+        "p50": 25617.5,
+        "p95": 39112.99999999999
+      },
+      "loss_25_percent_rate": 0.9166666666666666,
+      "loss_50_percent_rate": 0.9166666666666666,
+      "lower_95": 22442.178305451198,
+      "positive_session_rate": 1.0,
+      "ruin_rate": 0.0,
+      "session_results": [
+        {
+          "final_bankroll": 33807.5,
+          "maximum_drawdown": 7620.0,
+          "minimum_bankroll": -6445.0,
+          "profit": 33307.5,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 35360.0,
+          "maximum_drawdown": 11712.5,
+          "minimum_bankroll": 7.5,
+          "profit": 34860.0,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 30920.0,
+          "maximum_drawdown": 8687.5,
+          "minimum_bankroll": 35.0,
+          "profit": 30420.0,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 25407.5,
+          "maximum_drawdown": 7372.5,
+          "minimum_bankroll": -5687.5,
+          "profit": 24907.5,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 25827.5,
+          "maximum_drawdown": 14877.5,
+          "minimum_bankroll": -1075.0,
+          "profit": 25327.5,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 43700.0,
+          "maximum_drawdown": 5562.5,
+          "minimum_bankroll": -565.0,
+          "profit": 43200.0,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 34577.5,
+          "maximum_drawdown": 7307.5,
+          "minimum_bankroll": 447.5,
+          "profit": 34077.5,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 16022.5,
+          "maximum_drawdown": 8865.0,
+          "minimum_bankroll": -345.0,
+          "profit": 15522.5,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 22347.5,
+          "maximum_drawdown": 5755.0,
+          "minimum_bankroll": -1580.0,
+          "profit": 21847.5,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 21282.5,
+          "maximum_drawdown": 7587.5,
+          "minimum_bankroll": -1845.0,
+          "profit": 20782.5,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 21890.0,
+          "maximum_drawdown": 12692.5,
+          "minimum_bankroll": -902.5,
+          "profit": 21390.0,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 19375.0,
+          "maximum_drawdown": 10477.5,
+          "minimum_bankroll": -202.5,
+          "profit": 18875.0,
+          "rounds": 1000000,
+          "ruined": false
+        }
+      ],
+      "standard_deviation": 8131.707589667968,
+      "standard_error": 2347.4217829330623,
+      "tags": {
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 1,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "A": -2,
+        "J": -1,
+        "K": -1,
+        "Q": -1
+      },
+      "variance": 66124668.32386363,
+      "worst_maximum_drawdown": 14877.5
+    },
+    {
+      "average_maximum_drawdown": 9033.958333333334,
+      "average_profit": 27258.958333333332,
+      "candidate": {
+        "bet_by_true_count": [
+          [
+            -99,
+            5
+          ],
+          [
+            2,
+            20
+          ]
+        ],
+        "index_by_key": {
+          "hard-10-vs-10:double:ge": 7,
+          "hard-11-vs-10:hit:lt": -3,
+          "hard-11-vs-11:hit:lt": -1,
+          "hard-13-vs-5:stand:ge": -3,
+          "hard-14-vs-4:hit:lt": -1,
+          "hard-14-vs-5:hit:lt": -5,
+          "hard-14-vs-5:stand:ge": 1,
+          "hard-14-vs-5:stand:lt": 7,
+          "hard-15-vs-2:hit:lt": -2,
+          "hard-15-vs-2:stand:ge": 3,
+          "hard-16-vs-10:surrender:ge": 5,
+          "hard-16-vs-11:hit:lt": 1,
+          "hard-5-vs-6:hit:ge": 3,
+          "hard-6-vs-6:hit:lt": 4,
+          "hard-7-vs-6:hit:lt": -3,
+          "hard-8-vs-6:hit:lt": -3,
+          "hard-9-vs-2:double:ge": 5,
+          "hard-9-vs-3:hit:lt": -4,
+          "hard-9-vs-7:double:ge": 3,
+          "pair-4-vs-5:split:ge": -8,
+          "pair-6-vs-2:hit:lt": 6,
+          "pair-6-vs-5:hit:lt": 0,
+          "pair-6-vs-7:split:ge": 2,
+          "pair-8-vs-11:surrender:ge": -1,
+          "pair-9-vs-3:stand:lt": 1,
+          "soft-13-vs-3:hit:lt": -1,
+          "soft-16-vs-4:hit:lt": -1,
+          "soft-16-vs-5:hit:lt": -1,
+          "soft-18-vs-5:stand:lt": -2
+        },
+        "insurance_true_count": null,
+        "name": "balanced-walker-a-minus2-walker-method-indices"
+      },
+      "count_system": "balanced-walker-a-minus2",
+      "final_bankroll_percentiles": {
+        "p05": 14162.875,
+        "p50": 28975.0,
+        "p95": 34251.625
+      },
+      "loss_25_percent_rate": 0.9166666666666666,
+      "loss_50_percent_rate": 0.9166666666666666,
+      "lower_95": 23395.55724610112,
+      "paired_delta_vs_spread_only": {
+        "average": 215.83333333333334,
+        "lower_95": -3513.7978649694605,
+        "standard_error": 1902.8730603585684,
+        "upper_95": 3945.4645316361275
+      },
+      "positive_session_rate": 1.0,
+      "ruin_rate": 0.0,
+      "session_results": [
+        {
+          "final_bankroll": 27735.0,
+          "maximum_drawdown": 7762.5,
+          "minimum_bankroll": -5447.5,
+          "profit": 27235.0,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 33007.5,
+          "maximum_drawdown": 9322.5,
+          "minimum_bankroll": 465.0,
+          "profit": 32507.5,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 28322.5,
+          "maximum_drawdown": 7950.0,
+          "minimum_bankroll": -287.5,
+          "profit": 27822.5,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 27302.5,
+          "maximum_drawdown": 7992.5,
+          "minimum_bankroll": -3860.0,
+          "profit": 26802.5,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 29627.5,
+          "maximum_drawdown": 10067.5,
+          "minimum_bankroll": -762.5,
+          "profit": 29127.5,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 34660.0,
+          "maximum_drawdown": 7837.5,
+          "minimum_bankroll": -262.5,
+          "profit": 34160.0,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 30337.5,
+          "maximum_drawdown": 8900.0,
+          "minimum_bankroll": -360.0,
+          "profit": 29837.5,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 13567.5,
+          "maximum_drawdown": 10155.0,
+          "minimum_bankroll": -610.0,
+          "profit": 13067.5,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 33917.5,
+          "maximum_drawdown": 8382.5,
+          "minimum_bankroll": -792.5,
+          "profit": 33417.5,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 31707.5,
+          "maximum_drawdown": 6947.5,
+          "minimum_bankroll": -1325.0,
+          "profit": 31207.5,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 28272.5,
+          "maximum_drawdown": 11252.5,
+          "minimum_bankroll": -65.0,
+          "profit": 27772.5,
+          "rounds": 1000000,
+          "ruined": false
+        },
+        {
+          "final_bankroll": 14650.0,
+          "maximum_drawdown": 11837.5,
+          "minimum_bankroll": 190.0,
+          "profit": 14150.0,
+          "rounds": 1000000,
+          "ruined": false
+        }
+      ],
+      "standard_deviation": 6828.170380717375,
+      "standard_error": 1971.1230036899033,
+      "tags": {
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 1,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "A": -2,
+        "J": -1,
+        "K": -1,
+        "Q": -1
+      },
+      "variance": 46623910.74810607,
+      "worst_maximum_drawdown": 11837.5
+    }
+  ],
+  "search_config": {
+    "final_rounds": 100000,
+    "finalist_count": 12,
+    "rounds": 1000000,
+    "seed": 3050021,
+    "sessions_per_candidate": 12,
+    "worker_count": 10
+  }
+}

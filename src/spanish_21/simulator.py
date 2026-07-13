@@ -1483,6 +1483,8 @@ def indexed_action(
             if len(action_set) > 1:
                 raise ValueError(f"overlapping index actions for {state}: {best_rules}")
             return best_rules[0][1]
+        if state.startswith("pair-"):
+            return base_action
     return base_action
 
 
@@ -1696,7 +1698,7 @@ def fresh_shoe(
     shoe_list = make_shoe(config, random_source)
     track_composition = 1.0 if config.strategy_ev_model == "finite" else 0.0
     count_state = {
-        "running_count": 0.0,
+        "running_count": count_system.initial_running_count,
         "cards_seen": 0.0,
         "cards_dealt": 0.0,
         "track_composition": track_composition,

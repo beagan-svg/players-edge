@@ -103,6 +103,11 @@ class SimulatorTest(unittest.TestCase):
         self.assertEqual(card.rank, "A")
         self.assertEqual(state, {"running_count": 0.0, "cards_seen": 0.0, "cards_dealt": 1.0})
 
+    def test_fresh_shoe_uses_count_initial_running_count(self) -> None:
+        count = CountSystem("raw-start", dict.fromkeys(CountSystem().tags, 0), "raw", -20)
+        _, state = simulator.fresh_shoe(GameConfig(), random.Random(1), count)
+        self.assertEqual(state["running_count"], -20)
+
     def test_unbalanced_count_is_centered_over_a_full_deck(self) -> None:
         system = CountSystem("unbalanced", dict.fromkeys(CountSystem().tags, 1))
         config = GameConfig(deck_count=1)
@@ -400,6 +405,19 @@ class SimulatorTest(unittest.TestCase):
         )
         self.assertEqual(
             indexed_action("stand", ["9", "7"], "K", 0, doubled_surrender, True, False, True, True),
+            "surrender",
+        )
+        pair_candidate = StrategyCandidate(
+            "pair-specific",
+            ((-99, 5),),
+            {
+                "pair-8-vs-11:surrender:ge": -1,
+                "hard-16-vs-11:hit:lt": 1,
+            },
+        )
+        self.assertEqual(indexed_action("split", ["8", "8"], "A", -2, pair_candidate, True, True, True, False), "split")
+        self.assertEqual(
+            indexed_action("split", ["8", "8"], "A", -1, pair_candidate, True, True, True, False),
             "surrender",
         )
 

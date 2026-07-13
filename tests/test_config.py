@@ -35,11 +35,16 @@ class ConfigTest(unittest.TestCase):
         bad_tags["A"] = 0.5
         with self.assertRaises(ValueError):
             CountSystem("fractional", bad_tags)
+        with self.assertRaises(ValueError):
+            CountSystem("bad-mode", STARTING_COUNT_TAGS, "sideways")
 
         source = dict(STARTING_COUNT_TAGS)
         system = CountSystem("copy", source)
         source["A"] = 999
         self.assertEqual(system.tags["A"], -2)
+        raw = CountSystem("raw", dict.fromkeys(STARTING_COUNT_TAGS, 1), "raw", -20)
+        self.assertEqual(raw.tag_offset, 0)
+        self.assertEqual(raw.initial_running_count, -20)
 
     def test_search_config_rejects_nonpositive_work(self) -> None:
         for kwargs in (

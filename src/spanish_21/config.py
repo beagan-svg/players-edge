@@ -141,6 +141,8 @@ class GameConfig:
 class CountSystem:
     name: str = "starting-count"
     tags: dict[str, int] = field(default_factory=lambda: STARTING_COUNT_TAGS)
+    tag_offset_mode: str = "centered"
+    initial_running_count: float = 0.0
     _tag_offset: float = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -150,8 +152,11 @@ class CountSystem:
             raise ValueError("count system name cannot be empty")
         if any(type(tag) is not int for tag in self.tags.values()):
             raise ValueError("count tags must be integers")
+        if self.tag_offset_mode not in {"centered", "raw"}:
+            raise ValueError("tag_offset_mode must be centered or raw")
         object.__setattr__(self, "tags", dict(self.tags))
-        object.__setattr__(self, "_tag_offset", sum(self.tags.values()) / len(self.tags))
+        offset = 0.0 if self.tag_offset_mode == "raw" else sum(self.tags.values()) / len(self.tags)
+        object.__setattr__(self, "_tag_offset", offset)
 
     @property
     def tag_offset(self) -> float:

@@ -171,6 +171,20 @@ class CliTest(unittest.TestCase):
             score_path.write_text(json.dumps({"score": {"candidate": candidate_dict}}))
             self.assertEqual(cli.candidate_from_file(str(score_path)).name, "cli-test")
 
+            raw_count_path = Path(directory) / "raw-count.json"
+            raw_count_path.write_text(json.dumps({
+                "candidate": candidate_dict,
+                "count_system": {
+                    "name": "raw",
+                    "tag_offset_mode": "raw",
+                    "initial_running_count": -20,
+                    "tags": CountSystem().tags,
+                },
+            }))
+            raw_count = cli.count_system_from_file(str(raw_count_path))
+            self.assertEqual(raw_count.tag_offset_mode, "raw")
+            self.assertEqual(raw_count.initial_running_count, -20)
+
             bare_path = Path(directory) / "bare.json"
             bare_path.write_text(json.dumps(candidate_dict))
             self.assertEqual(cli.candidate_from_file(str(bare_path)).name, "cli-test")

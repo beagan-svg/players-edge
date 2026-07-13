@@ -86,7 +86,9 @@ def count_system_from_file(path: str, candidate_rank: int = 1) -> CountSystem:
     if tags is None:
         return CountSystem()
     name = count_payload.get("name") if isinstance(count_payload, dict) else count_payload
-    return CountSystem(name or "saved-count", tags)
+    tag_offset_mode = count_payload.get("tag_offset_mode", "centered") if isinstance(count_payload, dict) else "centered"
+    initial_running_count = count_payload.get("initial_running_count", 0.0) if isinstance(count_payload, dict) else 0.0
+    return CountSystem(name or "saved-count", tags, tag_offset_mode, initial_running_count)
 
 
 def score_to_dict(score) -> dict:
