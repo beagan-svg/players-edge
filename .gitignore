@@ -13,3 +13,13 @@ phase*.json
 combined-all-indices.json
 validated_index_candidates.json
 USEFUL_INDEX_CANDIDATE.json
+*.log
+*.log-*
+*.pid
+*.pid-*
+*.out
+results/**/*.jsonl
+results/**/shard-*.json
+results/stage*-logs/
+results/stage*-shards/
+results/stage*-snapshots/

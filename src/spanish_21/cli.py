@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import statistics
 from dataclasses import asdict, replace
 from pathlib import Path
 
+from spanish_21 import candidates
 from spanish_21.candidates import bet_only_candidate_list, broad_index_candidate_list, fallback_count_system_list
 from spanish_21.config import (
     ACE_HEAVY_COUNT_TAGS,
@@ -20,9 +22,12 @@ from spanish_21.config import (
     SearchConfig,
 )
 from spanish_21.search import (
+    CountSearchStage,
+    exhaustive_count_sweep,
     search_strategies,
     staged_comprehensive_index_sweep,
     staged_count_sweep,
+    staged_exhaustive_count_sweep,
     staged_index_sweep,
     staged_joint_count_search,
     staged_search,
@@ -107,6 +112,17 @@ def score_to_dict(score) -> dict:
     }
 
 
+def count_score_to_dict(count_result) -> dict:
+    return {
+        "index": count_result.index,
+        "count_system": {
+            "name": count_result.count_system.name,
+            "tags": count_result.count_system.tags,
+        },
+        "score": score_to_dict(count_result.score),
+    }
+
+
 def paired_delta_summary(score, baseline_score) -> dict[str, float]:
     """Summarize paired session differences produced from common random seeds."""
     delta_list = [
@@ -141,7 +157,7 @@ def main() -> None:
     parser.add_argument("--final-rounds", type=int, default=100_000)
     parser.add_argument("--finalists", type=int, default=12)
     parser.add_argument("--seed", type=int, default=21)
-    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--workers", type=int, default=0)
     parser.add_argument("--players", type=int, default=3)
     parser.add_argument("--decks", type=int, default=5)
     parser.add_argument("--bankroll", type=int, default=500)
@@ -149,6 +165,10 @@ def main() -> None:
     parser.add_argument("--max-bet", type=int, default=20)
     parser.add_argument("--penetration", type=float, default=0.75)
     parser.add_argument("--true-count-rounding", choices=["floor", "truncate", "nearest"], default="floor")
+    parser.add_argument("--strategy-ev-model", choices=["infinite", "finite"], default="infinite")
+    parser.add_argument("--finite-ev-max-cards", type=int, default=96)
+    parser.add_argument("--split-dealer-model", choices=["exact", "infinite"], default="exact")
+    parser.add_argument("--finite-split-max-cards", type=int, default=96)
     parser.add_argument("--stand-soft-17", action="store_true")
     parser.add_argument("--no-peek", action="store_true")
     parser.add_argument("--no-double-after-split", action="store_true")
@@ -162,6 +182,7 @@ def main() -> None:
     parser.add_argument("--enforce-bankroll", action="store_true")
     parser.add_argument("--burn-cards", type=int, default=1)
     parser.add_argument("--burn-cards-visible", action="store_true")
+    parser.add_argument("--basic-strategy-table")
     parser.add_argument("--all-counts", action="store_true")
     parser.add_argument(
         "--count-system",
@@ -175,6 +196,41 @@ def main() -> None:
     parser.add_argument("--staged-comprehensive-index-sweep", action="store_true")
     parser.add_argument("--staged-count-sweep", action="store_true")
     parser.add_argument("--staged-joint-count-sweep", action="store_true")
+    parser.add_argument("--exhaustive-count-sweep", action="store_true")
+    parser.add_argument("--staged-exhaustive-count-sweep", action="store_true")
+    parser.add_argument(
+        "--exhaustive-candidate",
+        choices=[
+            "play-all",
+            "play-all-tc2-ramp",
+            "wong-tc1-ramp",
+            "wong-tc1-max",
+            "wong-tc2-ramp",
+            "wong-tc3-max",
+        ],
+        default="play-all",
+    )
+    parser.add_argument("--exhaustive-min-tag", type=int, default=-3)
+    parser.add_argument("--exhaustive-max-tag", type=int, default=3)
+    parser.add_argument("--exhaustive-top-count", type=int, default=20)
+    parser.add_argument("--exhaustive-print-count", type=int, default=20)
+    parser.add_argument("--exhaustive-checkpoint")
+    parser.add_argument("--top-snapshot")
+    parser.add_argument("--top-snapshot-interval", type=int, default=0)
+    parser.add_argument("--resume-exhaustive", action="store_true")
+    parser.add_argument("--stage-rounds", type=int, nargs="+", default=[1_000, 10_000, 150_000])
+    parser.add_argument("--stage-sessions", type=int, nargs="+", default=[1, 1, 1])
+    parser.add_argument("--stage-keep-counts", type=int, nargs="+", default=[10_000, 500, 40])
+    parser.add_argument("--stage-checkpoint-dir", default="results/staged-count-search")
+    parser.add_argument("--max-count-systems", type=int)
+    parser.add_argument("--sample-count-systems", type=int)
+    parser.add_argument("--sample-seed", type=int)
+    parser.add_argument("--shard-index", type=int, default=0)
+    parser.add_argument("--shard-count", type=int, default=1)
+    parser.add_argument("--progress-interval", type=int, default=1000)
+    parser.add_argument("--task-batch-size", type=int, default=0)
+    parser.add_argument("--process-chunksize", type=int, default=1)
+    parser.add_argument("--allow-short-exhaustive", action="store_true")
     parser.add_argument("--compare-spread-only", action="store_true")
     parser.add_argument("--compare-index-components", action="store_true")
     parser.add_argument("--candidate-file")
@@ -186,6 +242,14 @@ def main() -> None:
     argument = parser.parse_args()
     if (argument.compare_spread_only or argument.compare_index_components) and not argument.candidate_file:
         raise ValueError("--compare-spread-only and --compare-index-components require --candidate-file")
+    if argument.exhaustive_print_count < 0:
+        raise ValueError("--exhaustive-print-count cannot be negative")
+    if argument.top_snapshot_interval < 0:
+        raise ValueError("--top-snapshot-interval cannot be negative")
+
+    worker_count = os.cpu_count() or 1
+    if argument.workers != 0:
+        worker_count = argument.workers
 
     game_config = GameConfig(
         deck_count=argument.decks,
@@ -208,11 +272,16 @@ def main() -> None:
         enforce_bankroll=argument.enforce_bankroll,
         burn_card_count=argument.burn_cards,
         burn_cards_visible=argument.burn_cards_visible,
+        basic_strategy_table_path=argument.basic_strategy_table,
+        strategy_ev_model=argument.strategy_ev_model,
+        finite_ev_max_cards_remaining=argument.finite_ev_max_cards,
+        split_dealer_model=argument.split_dealer_model,
+        finite_split_max_cards_remaining=argument.finite_split_max_cards,
     )
     search_config = SearchConfig(
         rounds=argument.rounds,
         sessions_per_candidate=argument.sessions,
-        worker_count=argument.workers,
+        worker_count=worker_count,
         seed=argument.seed,
         final_rounds=argument.final_rounds,
         finalist_count=argument.finalists,
@@ -235,6 +304,137 @@ def main() -> None:
     print(f"search_config={json.dumps(asdict(search_config), sort_keys=True)}")
     if not game_config.enforce_bankroll:
         print("risk_note=ruin and bankroll-loss rates require --enforce-bankroll; drawdowns still describe round-end profit paths")
+
+    if argument.staged_exhaustive_count_sweep:
+        stage_lengths = {len(argument.stage_rounds), len(argument.stage_sessions), len(argument.stage_keep_counts)}
+        if len(stage_lengths) != 1:
+            raise ValueError("--stage-rounds, --stage-sessions, and --stage-keep-counts must have equal lengths")
+        candidate = candidates.exhaustive_candidate_by_name(argument.exhaustive_candidate)
+        stage_list = [
+            CountSearchStage(
+                f"stage-{index}",
+                rounds,
+                sessions,
+                keep_count,
+                seed_offset=(index - 1) * 1_000_000,
+            )
+            for index, (rounds, sessions, keep_count) in enumerate(
+                zip(argument.stage_rounds, argument.stage_sessions, argument.stage_keep_counts, strict=True),
+                start=1,
+            )
+        ]
+        total_count_systems = candidates.exhaustive_count_system_count(
+            argument.exhaustive_min_tag,
+            argument.exhaustive_max_tag,
+        )
+        print(f"exhaustive_count_systems={total_count_systems}")
+        if argument.sample_count_systems:
+            print(f"sample_count_systems={argument.sample_count_systems}")
+            print(f"sample_seed={argument.sample_seed if argument.sample_seed is not None else search_config.seed}")
+        print(f"shard_index={argument.shard_index}")
+        print(f"shard_count={argument.shard_count}")
+        print(f"candidate={candidate_to_dict(candidate)}")
+        print("stage,name,rounds,sessions,keep_count")
+        for stage_index, stage in enumerate(stage_list, start=1):
+            print(f"{stage_index},{stage.name},{stage.rounds},{stage.sessions},{stage.keep_count}")
+        stage_result_list = staged_exhaustive_count_sweep(
+            game_config,
+            search_config,
+            candidate,
+            stage_list,
+            argument.exhaustive_min_tag,
+            argument.exhaustive_max_tag,
+            argument.stage_checkpoint_dir,
+            argument.max_count_systems,
+            argument.shard_index,
+            argument.shard_count,
+            argument.progress_interval,
+            argument.task_batch_size,
+            argument.process_chunksize,
+            argument.sample_count_systems,
+            argument.sample_seed,
+        )
+        final_stage = stage_result_list[-1]
+        print("rank,index,count_system,average_profit,ev_per_round,lower_95,standard_error,positive_session_rate,tags,session_profits")
+        final_result_list = final_stage.result_list[:argument.exhaustive_print_count]
+        for rank, count_result in enumerate(final_result_list, start=1):
+            score = count_result.score
+            print(
+                f"{rank},{count_result.index},{count_result.count_system.name},{score.average_profit:.2f},"
+                f"{score.average_profit / final_stage.stage.rounds:.6f},"
+                f"{score.lower_95:.2f},"
+                f"{score.standard_error:.2f},"
+                f"{score.positive_session_rate:.2%},"
+                f"{count_result.count_system.tags},"
+                f"{score.session_profit_list}"
+            )
+        write_output_json(argument.output_json, game_config, search_config, [
+            {
+                "stage": asdict(stage_result.stage),
+                "results": [count_score_to_dict(count_result) for count_result in stage_result.result_list],
+            }
+            for stage_result in stage_result_list
+        ])
+        return
+
+    if argument.exhaustive_count_sweep:
+        total_rounds_per_count = search_config.rounds * search_config.sessions_per_candidate
+        if total_rounds_per_count < 150_000 and not argument.allow_short_exhaustive:
+            raise ValueError(
+                "--exhaustive-count-sweep requires at least 150000 total rounds per count "
+                "(--rounds * --sessions), or pass --allow-short-exhaustive for a dry run"
+            )
+        candidate = candidates.exhaustive_candidate_by_name(argument.exhaustive_candidate)
+        total_count_systems = candidates.exhaustive_count_system_count(
+            argument.exhaustive_min_tag,
+            argument.exhaustive_max_tag,
+        )
+        print(f"exhaustive_count_systems={total_count_systems}")
+        if argument.sample_count_systems:
+            print(f"sample_count_systems={argument.sample_count_systems}")
+            print(f"sample_seed={argument.sample_seed if argument.sample_seed is not None else search_config.seed}")
+        print(f"shard_index={argument.shard_index}")
+        print(f"shard_count={argument.shard_count}")
+        print(f"rounds_per_count={total_rounds_per_count}")
+        print(f"candidate={candidate_to_dict(candidate)}")
+        result_list = exhaustive_count_sweep(
+            game_config,
+            search_config,
+            candidate,
+            argument.exhaustive_min_tag,
+            argument.exhaustive_max_tag,
+            argument.exhaustive_top_count,
+            argument.exhaustive_checkpoint,
+            argument.resume_exhaustive,
+            argument.max_count_systems,
+            argument.shard_index,
+            argument.shard_count,
+            argument.progress_interval,
+            argument.task_batch_size,
+            argument.process_chunksize,
+            argument.top_snapshot,
+            argument.top_snapshot_interval,
+            argument.sample_count_systems,
+            argument.sample_seed,
+        )
+        print("rank,index,count_system,average_profit,ev_per_round,lower_95,standard_error,positive_session_rate,tags,session_profits")
+        printed_result_list = result_list[:argument.exhaustive_print_count]
+        for rank, count_result in enumerate(printed_result_list, start=1):
+            score = count_result.score
+            print(
+                f"{rank},{count_result.index},{count_result.count_system.name},{score.average_profit:.2f},"
+                f"{score.average_profit / search_config.rounds:.6f},"
+                f"{score.lower_95:.2f},"
+                f"{score.standard_error:.2f},"
+                f"{score.positive_session_rate:.2%},"
+                f"{count_result.count_system.tags},"
+                f"{score.session_profit_list}"
+            )
+        write_output_json(argument.output_json, game_config, search_config, [
+            count_score_to_dict(count_result)
+            for count_result in result_list
+        ])
+        return
 
     if argument.compare_rules:
         if not argument.candidate_file:

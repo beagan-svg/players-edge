@@ -17,6 +17,10 @@ class ConfigTest(unittest.TestCase):
             {"max_double_count": 0}, {"burn_card_count": -1},
             {"burn_card_count": 48, "deck_count": 1},
             {"true_count_rounding": "sideways"},
+            {"strategy_ev_model": "sideways"},
+            {"finite_ev_max_cards_remaining": -1},
+            {"split_dealer_model": "sideways"},
+            {"finite_split_max_cards_remaining": -1},
         ]
         for kwargs in invalid_kwargs:
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):

@@ -1,5 +1,8 @@
+import json
 import random
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from spanish_21 import simulator
@@ -11,6 +14,7 @@ from spanish_21.simulator import (
     Card,
     Hand,
     StrategyCandidate,
+    action_after_double,
     basic_action,
     best_action_for_state,
     bet_for_count,
@@ -19,6 +23,7 @@ from spanish_21.simulator import (
     dealer_blackjack_profit,
     dealer_outcome_distribution,
     dealer_should_hit,
+    decision_context,
     draw_card,
     hand_value,
     indexed_action,
@@ -31,6 +36,7 @@ from spanish_21.simulator import (
     settle_hand,
     simulate_session,
     stand_ev,
+    stand_ev_finite,
     true_count,
     wager_at_risk,
 )
@@ -115,11 +121,102 @@ class SimulatorTest(unittest.TestCase):
             self.assertEqual(sum(card.suit == suit for card in shoe), 24)
 
     def test_true_count_rounding_is_explicit(self) -> None:
-        state = {"running_count": -1.6, "cards_seen": 0.0, "cards_dealt": 240.0}
+        state = {"running_count": -1.6, "cards_seen": 0.0, "cards_dealt": 192.0}
         self.assertEqual(true_count(state, GameConfig(true_count_rounding="floor")), -2)
         self.assertEqual(true_count(state, GameConfig(true_count_rounding="truncate")), -1)
         state["running_count"] = 1.6
         self.assertEqual(true_count(state, GameConfig(true_count_rounding="nearest")), 2)
+
+    def test_decision_context_tracks_visible_composition_and_penetration(self) -> None:
+        config = GameConfig(deck_count=1, penetration=0.75, strategy_ev_model="finite")
+        count = CountSystem()
+        _, state = simulator.fresh_shoe(config, random.Random(1), count)
+        draw_card([Card("A", "spades")], state, count)
+        draw_card([Card("K", "spades")], state, count, visible=False)
+        context = decision_context(state, config)
+        self.assertEqual(context.rank_counts[simulator.RANK_INDEX_BY_RANK["A"]], 3)
+        self.assertEqual(context.rank_counts[simulator.RANK_INDEX_BY_RANK["K"]], 4)
+        self.assertEqual(context.cards_remaining, 47)
+        self.assertEqual(context.cards_until_shuffle, 33)
+        self.assertEqual(context.true_count, true_count(state, config))
+        self.assertEqual(context.running_count, state["running_count"])
+        self.assertAlmostEqual(context.penetration_depth, 3 / 48)
+
+    def test_finite_stand_ev_uses_composition_path(self) -> None:
+        config = GameConfig(strategy_ev_model="finite")
+        counts = [0] * len(simulator.RANK_LIST)
+        counts[simulator.RANK_INDEX_BY_RANK["K"]] = 1
+        rank_counts = tuple(counts)
+        value = stand_ev_finite(["K", "6"], "6", 5, False, config, rank_counts)
+        self.assertIsInstance(value, float)
+
+    def test_finite_stand_ev_respects_split_origin(self) -> None:
+        config = GameConfig(strategy_ev_model="finite", bonus_after_split=False)
+        rank_counts = tuple([4] * len(simulator.RANK_LIST))
+        self.assertEqual(stand_ev_finite(["A", "K"], "9", 5, False, config, rank_counts), 7.5)
+        self.assertEqual(stand_ev_finite(["A", "K"], "9", 5, False, config, rank_counts, from_split=True), 5)
+
+    def test_finite_pair_action_uses_split_ev(self) -> None:
+        config = GameConfig(strategy_ev_model="finite")
+        context = simulator.DecisionContext(
+            tuple([4] * len(simulator.RANK_LIST)),
+            48,
+            36,
+            0,
+            0.0,
+            0.25,
+        )
+        with patch.object(simulator, "best_action_for_state_finite", return_value=("hit", -1.0)), \
+                patch.object(simulator, "split_ev_finite", return_value=1.0) as split_mock:
+            self.assertEqual(basic_action(["8", "8"], "6", True, True, config, context=context), "split")
+        self.assertEqual(split_mock.call_args.args[3], 0)
+
+        with patch.object(simulator, "best_action_for_state_finite", return_value=("hit", 2.0)), \
+                patch.object(simulator, "split_ev_finite", return_value=1.0):
+            self.assertEqual(basic_action(["8", "8"], "6", True, True, config, context=context), "hit")
+
+    def test_finite_pair_action_uses_basic_pair_rule_above_split_cutoff(self) -> None:
+        config = GameConfig(strategy_ev_model="finite", finite_split_max_cards_remaining=48)
+        context = simulator.DecisionContext(
+            tuple([20] * len(simulator.RANK_LIST)),
+            240,
+            180,
+            0,
+            0.0,
+            0.0,
+        )
+        with patch.object(simulator, "best_action_for_state_finite", return_value=("hit", 2.0)), \
+                patch.object(simulator, "split_ev_finite", side_effect=AssertionError("split recursion skipped")):
+            self.assertEqual(basic_action(["8", "8"], "6", True, True, config, context=context), "split")
+
+    def test_no_bonus_split_ev_is_exact_on_small_shoe(self) -> None:
+        counts = [0] * len(simulator.RANK_LIST)
+        for rank in ("2", "3", "4", "9", "J", "Q", "K"):
+            counts[simulator.RANK_INDEX_BY_RANK[rank]] = 1
+        config = GameConfig(
+            bonus_after_split=False,
+            max_split_hands=2,
+            double_after_split=False,
+            redouble_allowed=False,
+            double_down_rescue=False,
+        )
+        value = simulator.split_ev_finite(("8", "8"), "6", 1.0, 0, config, tuple(counts), True)
+        self.assertAlmostEqual(value, 0.2476190476190476)
+
+    def test_split_dealer_model_can_use_fast_dealer_approximation(self) -> None:
+        counts = [0] * len(simulator.RANK_LIST)
+        for rank in ("2", "3", "4", "9", "J", "Q", "K"):
+            counts[simulator.RANK_INDEX_BY_RANK[rank]] = 1
+        config = GameConfig(
+            bonus_after_split=False,
+            max_split_hands=2,
+            double_after_split=False,
+            redouble_allowed=False,
+            double_down_rescue=False,
+            split_dealer_model="infinite",
+        )
+        value = simulator.split_ev_finite(("8", "8"), "6", 1.0, 0, config, tuple(counts), True)
+        self.assertIsInstance(value, float)
 
     def test_failed_peek_excludes_dealer_blackjack(self) -> None:
         distribution = dict(dealer_outcome_distribution("A", True, True))
@@ -250,6 +347,26 @@ class SimulatorTest(unittest.TestCase):
         self.assertEqual(basic_action(["6", "6"], "6", True, True, config), "split")
         self.assertEqual(basic_action(["9", "9"], "8", True, True, config), "split")
         self.assertNotEqual(basic_action(["9", "9"], "7", True, True, config), "split")
+
+    def test_basic_strategy_table_overrides_fallback(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "strategy.json"
+            path.write_text(json.dumps({
+                "name": "test-table",
+                "source": "unit test",
+                "rules": {
+                    "hard-16-vs-10": "stand",
+                    "pair-8-vs-6": "stand",
+                    "doubled-hard-16-vs-10": "surrender",
+                },
+            }))
+            config = GameConfig(basic_strategy_table_path=str(path))
+            self.assertEqual(basic_action(["K", "6"], "K", False, True, config), "stand")
+            self.assertEqual(basic_action(["8", "8"], "6", True, True, config), "stand")
+            self.assertEqual(
+                action_after_double(Hand(["K", "6"], 10, doubled=True, double_count=1), "K", config),
+                "surrender",
+            )
 
     def test_index_key_parsing_precedence_legality_and_conflicts(self) -> None:
         self.assertEqual(simulator.parse_index_key("hard-16-vs-10"), ("hard-16-vs-10", "stand", "ge"))

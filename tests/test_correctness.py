@@ -21,7 +21,7 @@ FLAT = StrategyCandidate("flat", ((-99, 5),), {})
 
 class GoldenRegressionTest(unittest.TestCase):
     def test_flat_session_profit_is_pinned_per_seed(self) -> None:
-        expected_by_seed = {1: 427.5, 21: -495.0, 99: 170.0}
+        expected_by_seed = {1: -350.0, 21: -145.0, 99: -362.5}
         for seed, expected_profit in expected_by_seed.items():
             with self.subTest(seed=seed):
                 result = simulate_for_seed(seed)

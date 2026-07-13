@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import random
 from collections.abc import Iterator
-from itertools import combinations, islice
+from itertools import combinations, islice, product
 
 from spanish_21.config import (
     ACE_HEAVY_COUNT_TAGS,
@@ -443,3 +443,189 @@ def count_probe_candidate_list() -> list[StrategyCandidate]:
         StrategyCandidate("probe-aggressive", ((-99, 5), (1, 10), (2, 20)), {}),
         StrategyCandidate("probe-wong", ((-99, 0), (1, 5), (2, 20)), {}),
     ]
+
+
+EXHAUSTIVE_COUNT_RANKS = ("A", "2", "3", "4", "5", "6", "7", "8", "9", "faces")
+
+
+def count_tag_sum(tags: dict[str, int]) -> int:
+    return tags["A"] + sum(tags[rank] for rank in "23456789") + tags["J"] + tags["Q"] + tags["K"]
+
+
+def exhaustive_count_system_count(minimum_tag: int = -3, maximum_tag: int = 3) -> int:
+    """Return the number of count systems when J/Q/K share one tag."""
+    if minimum_tag > maximum_tag:
+        raise ValueError("minimum_tag cannot exceed maximum_tag")
+    return (maximum_tag - minimum_tag + 1) ** len(EXHAUSTIVE_COUNT_RANKS)
+
+
+def exhaustive_count_system_from_index(
+    index: int,
+    minimum_tag: int = -3,
+    maximum_tag: int = 3,
+) -> CountSystem:
+    """Return the tied-face count system at a stable base-N grid index."""
+    total_count = exhaustive_count_system_count(minimum_tag, maximum_tag)
+    if not 0 <= index < total_count:
+        raise ValueError("count-system index is outside the exhaustive grid")
+    tag_width = maximum_tag - minimum_tag + 1
+    remaining_index = index
+    tag_list = [minimum_tag] * len(EXHAUSTIVE_COUNT_RANKS)
+    for position in range(len(EXHAUSTIVE_COUNT_RANKS) - 1, -1, -1):
+        tag_list[position] = minimum_tag + remaining_index % tag_width
+        remaining_index //= tag_width
+    tag_by_rank = dict(zip(EXHAUSTIVE_COUNT_RANKS, tag_list, strict=True))
+    face_tag = tag_by_rank.pop("faces")
+    tag_by_rank.update({"J": face_tag, "Q": face_tag, "K": face_tag})
+    return CountSystem(f"exhaustive-{minimum_tag}-to-{maximum_tag}-{index}", tag_by_rank)
+
+
+def sampled_exhaustive_count_indices(
+    sample_count: int,
+    seed: int,
+    minimum_tag: int = -3,
+    maximum_tag: int = 3,
+) -> tuple[int, ...]:
+    """Deterministically sample grid indices without replacement."""
+    total_count = exhaustive_count_system_count(minimum_tag, maximum_tag)
+    if sample_count < 1:
+        raise ValueError("sample_count must be positive")
+    if sample_count > total_count:
+        raise ValueError("sample_count cannot exceed the exhaustive grid size")
+    random_source = random.Random(seed)
+    return tuple(sorted(random_source.sample(range(total_count), sample_count)))
+
+
+def exhaustive_count_system_index(
+    tags: dict[str, int],
+    minimum_tag: int = -3,
+    maximum_tag: int = 3,
+) -> int:
+    if not (tags["J"] == tags["Q"] == tags["K"]):
+        raise ValueError("count-system index requires tied J/Q/K tags")
+    tag_by_rank = {rank: tags["J"] if rank == "faces" else tags[rank] for rank in EXHAUSTIVE_COUNT_RANKS}
+    tag_width = maximum_tag - minimum_tag + 1
+    index = 0
+    for rank in EXHAUSTIVE_COUNT_RANKS:
+        tag = tag_by_rank[rank]
+        if tag < minimum_tag or tag > maximum_tag:
+            raise ValueError("count tag is outside the exhaustive grid")
+        index = index * tag_width + tag - minimum_tag
+    return index
+
+
+def sampled_balanced_count_system_list(
+    sample_count: int,
+    seed: int,
+    minimum_tag: int = -2,
+    maximum_tag: int = 2,
+    fixed_tags: dict[str, int] | None = None,
+) -> list[tuple[int, CountSystem]]:
+    if sample_count < 1:
+        raise ValueError("sample_count must be positive")
+    fixed_tags = fixed_tags or {}
+    total_count = exhaustive_count_system_count(minimum_tag, maximum_tag)
+    random_source = random.Random(seed)
+    seen_index_set: set[int] = set()
+    result_list: list[tuple[int, CountSystem]] = []
+    while len(result_list) < sample_count:
+        index = random_source.randrange(total_count)
+        if index in seen_index_set:
+            continue
+        count_system = exhaustive_count_system_from_index(index, minimum_tag, maximum_tag)
+        if any(count_system.tags[rank] != tag for rank, tag in fixed_tags.items()):
+            continue
+        if count_tag_sum(count_system.tags) != 0:
+            continue
+        seen_index_set.add(index)
+        result_list.append((index, count_system))
+    return result_list
+
+
+def exhaustive_count_system_iter(
+    minimum_tag: int = -3,
+    maximum_tag: int = 3,
+) -> Iterator[CountSystem]:
+    """Yield every integer tag vector with J/Q/K tied together."""
+    if minimum_tag > maximum_tag:
+        raise ValueError("minimum_tag cannot exceed maximum_tag")
+    for index in range(exhaustive_count_system_count(minimum_tag, maximum_tag)):
+        yield exhaustive_count_system_from_index(index, minimum_tag, maximum_tag)
+
+
+def local_count_system_list(
+    center_tags: dict[str, int],
+    minimum_tag: int = -2,
+    maximum_tag: int = 2,
+    radius: int = 1,
+    balanced_only: bool = False,
+) -> list[tuple[int, CountSystem]]:
+    """Return tied-face count systems within a Chebyshev tag radius of a center."""
+    if radius < 0:
+        raise ValueError("radius cannot be negative")
+    center = CountSystem("local-center", center_tags)
+    if not (center.tags["J"] == center.tags["Q"] == center.tags["K"]):
+        raise ValueError("local search requires tied J/Q/K tags")
+    option_list = []
+    for rank in EXHAUSTIVE_COUNT_RANKS:
+        center_tag = center.tags["J"] if rank == "faces" else center.tags[rank]
+        option_list.append(range(max(minimum_tag, center_tag - radius), min(maximum_tag, center_tag + radius) + 1))
+
+    result_list: list[tuple[int, CountSystem]] = []
+    for local_index, tag_tuple in enumerate(product(*option_list)):
+        tag_by_rank = dict(zip(EXHAUSTIVE_COUNT_RANKS, tag_tuple, strict=True))
+        face_tag = tag_by_rank.pop("faces")
+        tag_by_rank.update({"J": face_tag, "Q": face_tag, "K": face_tag})
+        if balanced_only and count_tag_sum(tag_by_rank) != 0:
+            continue
+        result_list.append((local_index, CountSystem(f"local-{local_index}", tag_by_rank)))
+    return result_list
+
+
+PRACTICAL_HARD_16_INDEX = {
+    "hard-16-vs-10:surrender:ge": 0,
+    "hard-16-vs-10:hit:lt": 0,
+    "hard-16-vs-11:surrender:ge": 0,
+    "hard-16-vs-11:hit:lt": 0,
+}
+
+
+def practical_exhaustive_candidate() -> StrategyCandidate:
+    """Fixed play-all ramp and the requested hard-16 surrender exception."""
+    return StrategyCandidate(
+        "practical-tc-ramp",
+        ((-99, 5), (2, 10), (3, 20)),
+        PRACTICAL_HARD_16_INDEX,
+    )
+
+
+def exhaustive_candidate_by_name(name: str) -> StrategyCandidate:
+    play_all_tc2_ramp = practical_exhaustive_candidate()
+    candidate_by_name = {
+        "play-all": play_all_tc2_ramp,
+        "play-all-tc2-ramp": play_all_tc2_ramp,
+        "wong-tc1-ramp": StrategyCandidate(
+            "wong-tc1-ramp",
+            ((-99, 0), (1, 5), (2, 10), (3, 20)),
+            PRACTICAL_HARD_16_INDEX,
+        ),
+        "wong-tc1-max": StrategyCandidate(
+            "wong-tc1-max",
+            ((-99, 0), (1, 20)),
+            PRACTICAL_HARD_16_INDEX,
+        ),
+        "wong-tc2-ramp": StrategyCandidate(
+            "wong-tc2-ramp",
+            ((-99, 0), (2, 10), (3, 20)),
+            PRACTICAL_HARD_16_INDEX,
+        ),
+        "wong-tc3-max": StrategyCandidate(
+            "wong-tc3-max",
+            ((-99, 0), (3, 20)),
+            PRACTICAL_HARD_16_INDEX,
+        ),
+    }
+    try:
+        return candidate_by_name[name]
+    except KeyError as error:
+        raise ValueError(f"unknown exhaustive candidate: {name}") from error

@@ -13,12 +13,14 @@ from __future__ import annotations
 import math
 import random
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cache
 
 from spanish_21.config import CountSystem, GameConfig
+from spanish_21.strategy import load_basic_strategy_table
 
 RANK_LIST = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "J", "Q", "K"]
+RANK_INDEX_BY_RANK = {rank: index for index, rank in enumerate(RANK_LIST)}
 SUIT_LIST = ["clubs", "diamonds", "hearts", "spades"]
 VALUE_BY_RANK = {
     "A": 11,
@@ -70,6 +72,16 @@ class Hand:
     from_split: bool = False
 
 
+@dataclass(frozen=True)
+class DecisionContext:
+    rank_counts: tuple[int, ...]
+    cards_remaining: int
+    cards_until_shuffle: int
+    true_count: int
+    running_count: float
+    penetration_depth: float
+
+
 def wager_at_risk(hand: Hand) -> float:
     return hand.bet / 2 if hand.surrendered else hand.bet
 
@@ -80,6 +92,7 @@ class StrategyCandidate:
     bet_by_true_count: tuple[tuple[int, int], ...]
     index_by_key: dict[str, int]
     insurance_true_count: int | None = None
+    index_rule_list: tuple[tuple[str, str, str, int], ...] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         thresholds = [threshold for threshold, _ in self.bet_by_true_count]
@@ -87,6 +100,14 @@ class StrategyCandidate:
             raise ValueError("bet thresholds must be unique and increasing")
         if any(bet < 0 for _, bet in self.bet_by_true_count):
             raise ValueError("bet amounts cannot be negative")
+        object.__setattr__(
+            self,
+            "index_rule_list",
+            tuple(
+                (*parse_index_key(key), threshold)
+                for key, threshold in self.index_by_key.items()
+            ),
+        )
 
 
 @dataclass(frozen=True)
@@ -99,15 +120,26 @@ class SessionResult:
     maximum_drawdown: float = 0.0
 
 
-def hand_value(card_list: Iterable[CardLike]) -> tuple[int, bool]:
-    """Return ``(best_total, is_soft)``, demoting aces from 11 to 1 to avoid busting."""
-    rank_list = [card_rank(card) for card in card_list]
-    total = sum(VALUE_BY_RANK[rank] for rank in rank_list)
-    ace_count = rank_list.count("A")
+@cache
+def _hand_value_by_rank_tuple(rank_tuple: tuple[str, ...]) -> tuple[int, bool]:
+    total = sum(VALUE_BY_RANK[rank] for rank in rank_tuple)
+    ace_count = rank_tuple.count("A")
     while total > 21 and ace_count:
         total -= 10
         ace_count -= 1
     return total, ace_count > 0
+
+
+def hand_value(card_list: Iterable[CardLike]) -> tuple[int, bool]:
+    """Return ``(best_total, is_soft)``, demoting aces from 11 to 1 to avoid busting."""
+    if isinstance(card_list, tuple):
+        return _hand_value_by_rank_tuple(card_list)
+    if isinstance(card_list, list) and (not card_list or isinstance(card_list[0], str)):
+        try:
+            return _hand_value_by_rank_tuple(tuple(card_list))
+        except KeyError:
+            pass
+    return _hand_value_by_rank_tuple(tuple(card_rank(card) for card in card_list))
 
 
 def is_blackjack(card_list: Sequence[CardLike], from_split: bool = False) -> bool:
@@ -177,10 +209,30 @@ def stand_ev(
     config: GameConfig,
     peek_no_blackjack: bool = False,
 ) -> float:
+    return _stand_ev(
+        card_list,
+        dealer_card,
+        bet,
+        doubled,
+        config.dealer_hits_soft_17,
+        config.dealer_blackjack_original_bets_only,
+        peek_no_blackjack,
+    )
+
+
+def _stand_ev(
+    card_list: Sequence[CardLike],
+    dealer_card: CardLike,
+    bet: float,
+    doubled: bool,
+    dealer_hits_soft_17: bool,
+    dealer_blackjack_original_bets_only: bool,
+    peek_no_blackjack: bool = False,
+) -> float:
     player_total, _ = hand_value(card_list)
     if player_total > 21:
         return -bet
-    if is_blackjack(card_list):
+    if len(card_list) == 2 and player_total == 21:
         return bet * 1.5
     if player_total == 21:
         win_value = bet
@@ -191,21 +243,898 @@ def stand_ev(
         if peek_no_blackjack or card_rank(dealer_card) not in {"A", "J", "Q", "K"}:
             return win_value
         dealer_blackjack_probability = 3 / 12 if card_rank(dealer_card) == "A" else 1 / 12
-        blackjack_loss = -(bet / 2) if doubled and config.dealer_blackjack_original_bets_only else -bet
+        blackjack_loss = -(bet / 2) if doubled and dealer_blackjack_original_bets_only else -bet
         return (1 - dealer_blackjack_probability) * win_value + dealer_blackjack_probability * blackjack_loss
 
     expected_value = 0.0
     for dealer_total, probability in dealer_outcome_distribution(
-        card_rank(dealer_card), config.dealer_hits_soft_17, peek_no_blackjack
+        card_rank(dealer_card), dealer_hits_soft_17, peek_no_blackjack
     ):
         if dealer_total == DEALER_BLACKJACK:
-            loss = -(bet / 2) if doubled and config.dealer_blackjack_original_bets_only else -bet
+            loss = -(bet / 2) if doubled and dealer_blackjack_original_bets_only else -bet
             expected_value += loss * probability
         elif dealer_total > 21 or player_total > dealer_total:
             expected_value += bet * probability
         elif player_total < dealer_total:
             expected_value -= bet * probability
     return expected_value
+
+
+@cache
+def _remove_rank(rank_counts: tuple[int, ...], rank: str) -> tuple[int, ...]:
+    index = RANK_INDEX_BY_RANK[rank]
+    count = rank_counts[index]
+    if count <= 0:
+        raise ValueError(f"cannot remove unavailable rank: {rank}")
+    next_counts = list(rank_counts)
+    next_counts[index] -= 1
+    return tuple(next_counts)
+
+
+@cache
+def _rank_probabilities(rank_counts: tuple[int, ...]) -> tuple[tuple[str, float], ...]:
+    total = sum(rank_counts)
+    if total <= 0:
+        return ()
+    return tuple(
+        (rank, count / total)
+        for rank, count in zip(RANK_LIST, rank_counts, strict=True)
+        if count > 0
+    )
+
+
+@cache
+def _add_rank_total(total: int, soft_aces: int, rank: str) -> tuple[int, int]:
+    next_total = total + VALUE_BY_RANK[rank]
+    next_soft_aces = soft_aces + (1 if rank == "A" else 0)
+    while next_total > 21 and next_soft_aces:
+        next_total -= 10
+        next_soft_aces -= 1
+    return next_total, next_soft_aces
+
+
+@cache
+def _dealer_tail_distribution_finite(
+    card_tuple: tuple[str, ...],
+    rank_counts: tuple[int, ...],
+    dealer_hits_soft_17: bool,
+) -> tuple[tuple[int, float], ...]:
+    total, is_soft = hand_value(card_tuple)
+    return _dealer_tail_distribution_finite_state(total, 1 if is_soft else 0, rank_counts, dealer_hits_soft_17)
+
+
+@cache
+def _dealer_tail_distribution_finite_state(
+    total: int,
+    soft_aces: int,
+    rank_counts: tuple[int, ...],
+    dealer_hits_soft_17: bool,
+) -> tuple[tuple[int, float], ...]:
+    if total > 21:
+        return ((22, 1.0),)
+    if total > 17 or (total == 17 and not (soft_aces and dealer_hits_soft_17)):
+        return ((total, 1.0),)
+    outcome_by_total: dict[int, float] = {}
+    for rank, probability in _rank_probabilities(rank_counts):
+        next_counts = _remove_rank(rank_counts, rank)
+        next_total, next_soft_aces = _add_rank_total(total, soft_aces, rank)
+        for outcome, tail_probability in _dealer_tail_distribution_finite_state(
+            next_total, next_soft_aces, next_counts, dealer_hits_soft_17,
+        ):
+            outcome_by_total[outcome] = outcome_by_total.get(outcome, 0.0) + probability * tail_probability
+    return tuple(sorted(outcome_by_total.items()))
+
+
+@cache
+def dealer_outcome_distribution_finite(
+    dealer_card: str,
+    rank_counts: tuple[int, ...],
+    dealer_hits_soft_17: bool,
+    peek_no_blackjack: bool = False,
+) -> tuple[tuple[int, float], ...]:
+    excluded_hole_ranks: set[str] = set()
+    if peek_no_blackjack:
+        if dealer_card == "A":
+            excluded_hole_ranks = {"J", "Q", "K"}
+        elif VALUE_BY_RANK[dealer_card] == 10:
+            excluded_hole_ranks = {"A"}
+    hole_option_list = [
+        (rank, count)
+        for rank, count in zip(RANK_LIST, rank_counts, strict=True)
+        if count > 0 and rank not in excluded_hole_ranks
+    ]
+    hole_total = sum(count for _, count in hole_option_list)
+    if hole_total <= 0:
+        return ((22, 1.0),)
+
+    outcome_by_total: dict[int, float] = {}
+    for hole_rank, hole_count in hole_option_list:
+        hole_probability = hole_count / hole_total
+        next_counts = _remove_rank(rank_counts, hole_rank)
+        dealer_cards = tuple(sorted((dealer_card, hole_rank)))
+        dealer_total, dealer_soft = hand_value(dealer_cards)
+        if dealer_total == 21:
+            outcome_by_total[DEALER_BLACKJACK] = outcome_by_total.get(DEALER_BLACKJACK, 0.0) + hole_probability
+            continue
+        for outcome, tail_probability in _dealer_tail_distribution_finite_state(
+            dealer_total, 1 if dealer_soft else 0, next_counts, dealer_hits_soft_17,
+        ):
+            outcome_by_total[outcome] = outcome_by_total.get(outcome, 0.0) + hole_probability * tail_probability
+    return tuple(sorted(outcome_by_total.items()))
+
+
+def stand_ev_finite(
+    card_list: Sequence[CardLike],
+    dealer_card: CardLike,
+    bet: float,
+    doubled: bool,
+    config: GameConfig,
+    rank_counts: tuple[int, ...],
+    peek_no_blackjack: bool = False,
+    from_split: bool = False,
+) -> float:
+    return _stand_ev_finite_core(
+        tuple(sorted(card_rank(card) for card in card_list)),
+        card_rank(dealer_card),
+        bet,
+        doubled,
+        config.dealer_hits_soft_17,
+        config.bonus_after_split,
+        config.dealer_blackjack_original_bets_only,
+        rank_counts,
+        peek_no_blackjack,
+        from_split,
+    )
+
+
+@cache
+def _stand_ev_finite_core(
+    card_tuple: tuple[str, ...],
+    dealer_card: str,
+    bet: float,
+    doubled: bool,
+    dealer_hits_soft_17: bool,
+    bonus_after_split: bool,
+    dealer_blackjack_original_bets_only: bool,
+    rank_counts: tuple[int, ...],
+    peek_no_blackjack: bool = False,
+    from_split: bool = False,
+) -> float:
+    player_total, _ = hand_value(card_tuple)
+    if player_total > 21:
+        return -bet
+    if is_blackjack(card_tuple, from_split):
+        return bet * 1.5
+    if player_total == 21:
+        win_value = bet
+        bonus_allowed = not doubled and (not from_split or bonus_after_split)
+        if bonus_allowed and is_rank_bonus_21(card_tuple):
+            win_value = bet * rank_bonus_multiplier(card_tuple)
+        elif bonus_allowed and len(card_tuple) >= 5:
+            win_value = bet * (3.0 if len(card_tuple) >= 7 else 2.0 if len(card_tuple) == 6 else 1.5)
+        if peek_no_blackjack or dealer_card not in {"A", "J", "Q", "K"}:
+            return win_value
+
+    expected_value = 0.0
+    for dealer_total, probability in dealer_outcome_distribution_finite(
+        dealer_card, rank_counts, dealer_hits_soft_17, peek_no_blackjack,
+    ):
+        if dealer_total == DEALER_BLACKJACK:
+            loss = -(bet / 2) if doubled and dealer_blackjack_original_bets_only else -bet
+            expected_value += loss * probability
+        elif player_total == 21 or dealer_total > 21 or player_total > dealer_total:
+            expected_value += bet * probability
+        elif player_total < dealer_total:
+            expected_value -= bet * probability
+    return expected_value
+
+
+@cache
+def best_action_for_state_finite(
+    card_tuple: tuple[str, ...],
+    dealer_card: str,
+    bet: float,
+    doubled: bool,
+    double_count: int,
+    can_double: bool,
+    can_surrender: bool,
+    dealer_hits_soft_17: bool,
+    redouble_allowed: bool,
+    double_down_rescue: bool,
+    initial_surrender_allowed: bool,
+    max_double_count: int,
+    peek_no_blackjack: bool,
+    dealer_blackjack_original_bets_only: bool,
+    rank_counts: tuple[int, ...],
+    from_split: bool = False,
+    bonus_after_split: bool = True,
+) -> tuple[str, float]:
+    config = GameConfig(
+        dealer_hits_soft_17=dealer_hits_soft_17,
+        redouble_allowed=redouble_allowed,
+        double_down_rescue=double_down_rescue,
+        initial_surrender_allowed=initial_surrender_allowed,
+        max_double_count=max_double_count,
+        dealer_blackjack_original_bets_only=dealer_blackjack_original_bets_only,
+        bonus_after_split=bonus_after_split,
+    )
+    card_list = list(card_tuple)
+    total, _ = hand_value(card_list)
+    if total >= 21:
+        return "stand", stand_ev_finite(
+            card_list, dealer_card, bet, doubled, config, rank_counts, peek_no_blackjack, from_split,
+        )
+
+    action_value_by_action = {
+        "stand": stand_ev_finite(
+            card_list, dealer_card, bet, doubled, config, rank_counts, peek_no_blackjack, from_split,
+        )
+    }
+    if can_surrender:
+        action_value_by_action["surrender"] = -(bet / 2) if doubled else -bet * 0.5
+
+    if not doubled:
+        hit_value = 0.0
+        for rank, probability in _rank_probabilities(rank_counts):
+            next_counts = _remove_rank(rank_counts, rank)
+            _, value = best_action_for_state_finite(
+                tuple(sorted((*card_tuple, rank))), dealer_card, bet, False, double_count,
+                can_double, False, dealer_hits_soft_17, redouble_allowed,
+                double_down_rescue, initial_surrender_allowed, max_double_count, peek_no_blackjack,
+                dealer_blackjack_original_bets_only, next_counts, from_split, bonus_after_split,
+            )
+            hit_value += probability * value
+        action_value_by_action["hit"] = hit_value
+
+    may_double = can_double and (
+        not doubled or (redouble_allowed and double_count < max_double_count)
+    )
+    if may_double:
+        double_value = 0.0
+        for rank, probability in _rank_probabilities(rank_counts):
+            next_cards = tuple(sorted((*card_tuple, rank)))
+            next_counts = _remove_rank(rank_counts, rank)
+            next_bet = bet * 2
+            next_count = double_count + 1
+            if redouble_allowed and next_count < max_double_count:
+                _, value = best_action_for_state_finite(
+                    next_cards, dealer_card, next_bet, True, next_count, True,
+                    double_down_rescue, dealer_hits_soft_17, redouble_allowed,
+                    double_down_rescue, initial_surrender_allowed, max_double_count, peek_no_blackjack,
+                    dealer_blackjack_original_bets_only, next_counts, from_split, bonus_after_split,
+                )
+            else:
+                stand_value = stand_ev_finite(list(next_cards), dealer_card, next_bet, True, config,
+                                              next_counts, peek_no_blackjack, from_split)
+                value = max(stand_value, -(next_bet / 2)) if double_down_rescue and hand_value(next_cards)[0] <= 21 else stand_value
+            double_value += probability * value
+        action_value_by_action["double"] = double_value
+
+    return max(action_value_by_action.items(), key=lambda item: item[1])
+
+
+SplitHandState = tuple[tuple[str, ...], float, bool, int, bool]
+CompactSplitHandState = tuple[int, int, int, str, float, bool, int, bool]
+
+
+def _replace_hand(
+    hand_tuple: tuple[SplitHandState, ...],
+    index: int,
+    hand: SplitHandState,
+) -> tuple[SplitHandState, ...]:
+    hand_list = list(hand_tuple)
+    hand_list[index] = hand
+    return tuple(hand_list)
+
+
+def _insert_hand(
+    hand_tuple: tuple[SplitHandState, ...],
+    index: int,
+    hand: SplitHandState,
+) -> tuple[SplitHandState, ...]:
+    hand_list = list(hand_tuple)
+    hand_list.insert(index, hand)
+    return tuple(hand_list)
+
+
+def _compact_one_card(rank: str, bet: float) -> CompactSplitHandState:
+    return VALUE_BY_RANK[rank], 1 if rank == "A" else 0, 1, rank, bet, False, 0, False
+
+
+def _compact_draw(hand: CompactSplitHandState, rank: str) -> CompactSplitHandState:
+    total, soft_aces, card_count, split_rank, bet, doubled, double_count, surrendered = hand
+    next_total = total + VALUE_BY_RANK[rank]
+    next_soft_aces = soft_aces + (1 if rank == "A" else 0)
+    while next_total > 21 and next_soft_aces:
+        next_total -= 10
+        next_soft_aces -= 1
+    next_count = card_count + 1
+    next_split_rank = ""
+    if card_count == 1 and VALUE_BY_RANK[split_rank] == VALUE_BY_RANK[rank]:
+        next_split_rank = split_rank
+    return next_total, next_soft_aces, next_count, next_split_rank, bet, doubled, double_count, surrendered
+
+
+@cache
+def _stand_compact_split_ev_finite(
+    total: int,
+    dealer_card: str,
+    bet: float,
+    doubled: bool,
+    dealer_hits_soft_17: bool,
+    dealer_blackjack_original_bets_only: bool,
+    rank_counts: tuple[int, ...],
+    peek_no_blackjack: bool,
+) -> float:
+    if total > 21:
+        return -bet
+    if total == 21:
+        return bet
+    expected_value = 0.0
+    for dealer_total, probability in dealer_outcome_distribution_finite(
+        dealer_card, rank_counts, dealer_hits_soft_17, peek_no_blackjack,
+    ):
+        if dealer_total == DEALER_BLACKJACK:
+            loss = -(bet / 2) if doubled and dealer_blackjack_original_bets_only else -bet
+            expected_value += loss * probability
+        elif dealer_total > 21 or total > dealer_total:
+            expected_value += bet * probability
+        elif total < dealer_total:
+            expected_value -= bet * probability
+    return expected_value
+
+
+@cache
+def _settle_compact_split_hands_finite(
+    finished_hand_tuple: tuple[CompactSplitHandState, ...],
+    dealer_card: str,
+    dealer_hits_soft_17: bool,
+    dealer_blackjack_original_bets_only: bool,
+    rank_counts: tuple[int, ...],
+    peek_no_blackjack: bool,
+) -> float:
+    dealer_distribution = dealer_outcome_distribution_finite(
+        dealer_card, rank_counts, dealer_hits_soft_17, peek_no_blackjack,
+    )
+    return _settle_compact_split_hands_with_distribution(
+        finished_hand_tuple,
+        dealer_distribution,
+        dealer_blackjack_original_bets_only,
+    )
+
+
+@cache
+def _settle_compact_split_hands_infinite(
+    finished_hand_tuple: tuple[CompactSplitHandState, ...],
+    dealer_card: str,
+    dealer_hits_soft_17: bool,
+    dealer_blackjack_original_bets_only: bool,
+    peek_no_blackjack: bool,
+) -> float:
+    dealer_distribution = dealer_outcome_distribution(dealer_card, dealer_hits_soft_17, peek_no_blackjack)
+    return _settle_compact_split_hands_with_distribution(
+        finished_hand_tuple,
+        dealer_distribution,
+        dealer_blackjack_original_bets_only,
+    )
+
+
+def _settle_compact_split_hands_with_distribution(
+    finished_hand_tuple: tuple[CompactSplitHandState, ...],
+    dealer_distribution: tuple[tuple[int, float], ...],
+    dealer_blackjack_original_bets_only: bool,
+) -> float:
+    total_value = 0.0
+    for total, _, _, _, bet, doubled, _, surrendered in finished_hand_tuple:
+        if surrendered:
+            total_value -= bet / 2
+            continue
+        if total > 21:
+            total_value -= bet
+            continue
+        if total == 21:
+            total_value += bet
+            continue
+        for dealer_total, probability in dealer_distribution:
+            if dealer_total == DEALER_BLACKJACK:
+                loss = -(bet / 2) if doubled and dealer_blackjack_original_bets_only else -bet
+                total_value += loss * probability
+            elif dealer_total > 21 or total > dealer_total:
+                total_value += bet * probability
+            elif total < dealer_total:
+                total_value -= bet * probability
+    return total_value
+
+
+def _settle_compact_split_hands(
+    finished_hand_tuple: tuple[CompactSplitHandState, ...],
+    dealer_card: str,
+    dealer_hits_soft_17: bool,
+    dealer_blackjack_original_bets_only: bool,
+    rank_counts: tuple[int, ...],
+    peek_no_blackjack: bool,
+    split_dealer_model: str,
+) -> float:
+    if split_dealer_model == "exact":
+        return _settle_compact_split_hands_finite(
+            finished_hand_tuple,
+            dealer_card,
+            dealer_hits_soft_17,
+            dealer_blackjack_original_bets_only,
+            rank_counts,
+            peek_no_blackjack,
+        )
+    return _settle_compact_split_hands_infinite(
+        finished_hand_tuple,
+        dealer_card,
+        dealer_hits_soft_17,
+        dealer_blackjack_original_bets_only,
+        peek_no_blackjack,
+    )
+
+
+def _finish_compact_hand(
+    finished_hand_tuple: tuple[CompactSplitHandState, ...],
+    hand: CompactSplitHandState,
+) -> tuple[CompactSplitHandState, ...]:
+    return tuple(sorted((*finished_hand_tuple, hand)))
+
+
+def _pending_compact_hands(*hand_tuple: CompactSplitHandState) -> tuple[CompactSplitHandState, ...]:
+    return tuple(sorted(hand_tuple))
+
+
+@cache
+def split_state_ev_finite_no_bonus(
+    current_hand: CompactSplitHandState,
+    pending_hand_tuple: tuple[CompactSplitHandState, ...],
+    finished_hand_tuple: tuple[CompactSplitHandState, ...],
+    split_count: int,
+    dealer_card: str,
+    rank_counts: tuple[int, ...],
+    dealer_hits_soft_17: bool,
+    redouble_allowed: bool,
+    double_down_rescue: bool,
+    max_double_count: int,
+    max_split_hands: int,
+    double_after_split: bool,
+    peek_no_blackjack: bool,
+    dealer_blackjack_original_bets_only: bool,
+    split_dealer_model: str,
+) -> float:
+    total, _, card_count, split_rank, bet, doubled, double_count, surrendered = current_hand
+    if total >= 21 or surrendered:
+        next_finished_tuple = _finish_compact_hand(finished_hand_tuple, current_hand)
+        if pending_hand_tuple:
+            return split_state_ev_finite_no_bonus(
+                pending_hand_tuple[0],
+                pending_hand_tuple[1:],
+                next_finished_tuple,
+                split_count,
+                dealer_card,
+                rank_counts,
+                dealer_hits_soft_17,
+                redouble_allowed,
+                double_down_rescue,
+                max_double_count,
+                max_split_hands,
+                double_after_split,
+                peek_no_blackjack,
+                dealer_blackjack_original_bets_only,
+                split_dealer_model,
+            )
+        return _settle_compact_split_hands(
+            next_finished_tuple,
+            dealer_card,
+            dealer_hits_soft_17,
+            dealer_blackjack_original_bets_only,
+            rank_counts,
+            peek_no_blackjack,
+            split_dealer_model,
+        )
+
+    def finish_current(next_hand: CompactSplitHandState) -> float:
+        next_finished_tuple = _finish_compact_hand(finished_hand_tuple, next_hand)
+        if pending_hand_tuple:
+            return split_state_ev_finite_no_bonus(
+                pending_hand_tuple[0],
+                pending_hand_tuple[1:],
+                next_finished_tuple,
+                split_count,
+                dealer_card,
+                rank_counts,
+                dealer_hits_soft_17,
+                redouble_allowed,
+                double_down_rescue,
+                max_double_count,
+                max_split_hands,
+                double_after_split,
+                peek_no_blackjack,
+                dealer_blackjack_original_bets_only,
+                split_dealer_model,
+            )
+        return _settle_compact_split_hands(
+            next_finished_tuple,
+            dealer_card,
+            dealer_hits_soft_17,
+            dealer_blackjack_original_bets_only,
+            rank_counts,
+            peek_no_blackjack,
+            split_dealer_model,
+        )
+
+    action_value_by_action: dict[str, float] = {
+        "stand": finish_current(current_hand)
+    }
+
+    can_surrender = doubled and double_down_rescue and total <= 21
+    if can_surrender:
+        surrendered_hand = total, current_hand[1], card_count, split_rank, bet, doubled, double_count, True
+        action_value_by_action["surrender"] = finish_current(surrendered_hand)
+
+    if not doubled:
+        hit_value = 0.0
+        for rank, probability in _rank_probabilities(rank_counts):
+            next_counts = _remove_rank(rank_counts, rank)
+            hit_value += probability * split_state_ev_finite_no_bonus(
+                _compact_draw(current_hand, rank),
+                pending_hand_tuple,
+                finished_hand_tuple,
+                split_count,
+                dealer_card,
+                next_counts,
+                dealer_hits_soft_17,
+                redouble_allowed,
+                double_down_rescue,
+                max_double_count,
+                max_split_hands,
+                double_after_split,
+                peek_no_blackjack,
+                dealer_blackjack_original_bets_only,
+                split_dealer_model,
+            )
+        action_value_by_action["hit"] = hit_value
+
+    can_double = double_after_split and (not doubled or (redouble_allowed and double_count < max_double_count))
+    if can_double:
+        double_value = 0.0
+        for rank, probability in _rank_probabilities(rank_counts):
+            next_counts = _remove_rank(rank_counts, rank)
+            drawn = _compact_draw(current_hand, rank)
+            next_hand = drawn[0], drawn[1], drawn[2], drawn[3], bet * 2, True, double_count + 1, False
+            double_value += probability * split_state_ev_finite_no_bonus(
+                next_hand,
+                pending_hand_tuple,
+                finished_hand_tuple,
+                split_count,
+                dealer_card,
+                next_counts,
+                dealer_hits_soft_17,
+                redouble_allowed,
+                double_down_rescue,
+                max_double_count,
+                max_split_hands,
+                double_after_split,
+                peek_no_blackjack,
+                dealer_blackjack_original_bets_only,
+                split_dealer_model,
+            )
+        action_value_by_action["double"] = double_value
+
+    can_split = (
+        not doubled
+        and card_count == 2
+        and split_rank
+        and split_count < max_split_hands - 1
+    )
+    if can_split:
+        split_value = 0.0
+        for rank, probability in _rank_probabilities(rank_counts):
+            next_counts = _remove_rank(rank_counts, rank)
+            first_hand = _compact_draw(_compact_one_card(split_rank, bet), rank)
+            second_hand = _compact_one_card(split_rank, bet)
+            split_value += probability * split_state_ev_finite_no_bonus(
+                first_hand,
+                _pending_compact_hands(second_hand, *pending_hand_tuple),
+                finished_hand_tuple,
+                split_count + 1,
+                dealer_card,
+                next_counts,
+                dealer_hits_soft_17,
+                redouble_allowed,
+                double_down_rescue,
+                max_double_count,
+                max_split_hands,
+                double_after_split,
+                peek_no_blackjack,
+                dealer_blackjack_original_bets_only,
+                split_dealer_model,
+            )
+        action_value_by_action["split"] = split_value
+
+    return max(action_value_by_action.values())
+
+
+@cache
+def split_ev_finite_no_bonus(
+    card_tuple: tuple[str, str],
+    dealer_card: str,
+    bet: float,
+    split_count: int,
+    config: GameConfig,
+    rank_counts: tuple[int, ...],
+    peek_no_blackjack: bool,
+) -> float:
+    first_rank, second_rank = card_tuple
+    value = 0.0
+    for rank, probability in _rank_probabilities(rank_counts):
+        next_counts = _remove_rank(rank_counts, rank)
+        first_hand = _compact_draw(_compact_one_card(first_rank, bet), rank)
+        second_hand = _compact_one_card(second_rank, bet)
+        value += probability * split_state_ev_finite_no_bonus(
+            first_hand,
+            _pending_compact_hands(second_hand),
+            (),
+            split_count + 1,
+            dealer_card,
+            next_counts,
+            config.dealer_hits_soft_17,
+            config.redouble_allowed,
+            config.double_down_rescue,
+            config.max_double_count,
+            config.max_split_hands,
+            config.double_after_split,
+            peek_no_blackjack,
+            config.dealer_blackjack_original_bets_only,
+            config.split_dealer_model,
+        )
+    return value
+
+
+@cache
+def split_state_ev_finite(
+    active_hand_tuple: tuple[SplitHandState, ...],
+    hand_index: int,
+    finished_hand_tuple: tuple[SplitHandState, ...],
+    split_count: int,
+    dealer_card: str,
+    rank_counts: tuple[int, ...],
+    dealer_hits_soft_17: bool,
+    redouble_allowed: bool,
+    double_down_rescue: bool,
+    max_double_count: int,
+    max_split_hands: int,
+    double_after_split: bool,
+    bonus_after_split: bool,
+    peek_no_blackjack: bool,
+    dealer_blackjack_original_bets_only: bool,
+) -> float:
+    if hand_index >= len(active_hand_tuple):
+        value = 0.0
+        for card_tuple, bet, doubled, _, surrendered in finished_hand_tuple:
+            if surrendered:
+                value -= bet / 2
+            else:
+                value += _stand_ev_finite_core(
+                    card_tuple,
+                    dealer_card,
+                    bet,
+                    doubled,
+                    dealer_hits_soft_17,
+                    bonus_after_split,
+                    dealer_blackjack_original_bets_only,
+                    rank_counts,
+                    peek_no_blackjack,
+                    True,
+                )
+        return value
+
+    card_tuple, bet, doubled, double_count, surrendered = active_hand_tuple[hand_index]
+    if len(card_tuple) == 1:
+        value = 0.0
+        for rank, probability in _rank_probabilities(rank_counts):
+            next_counts = _remove_rank(rank_counts, rank)
+            next_hand = (tuple(sorted((*card_tuple, rank))), bet, doubled, double_count, surrendered)
+            value += probability * split_state_ev_finite(
+                _replace_hand(active_hand_tuple, hand_index, next_hand),
+                hand_index,
+                finished_hand_tuple,
+                split_count,
+                dealer_card,
+                next_counts,
+                dealer_hits_soft_17,
+                redouble_allowed,
+                double_down_rescue,
+                max_double_count,
+                max_split_hands,
+                double_after_split,
+                bonus_after_split,
+                peek_no_blackjack,
+                dealer_blackjack_original_bets_only,
+            )
+        return value
+
+    total, _ = hand_value(card_tuple)
+    if total >= 21 or surrendered:
+        return split_state_ev_finite(
+            active_hand_tuple,
+            hand_index + 1,
+            (*finished_hand_tuple, (card_tuple, bet, doubled, double_count, surrendered)),
+            split_count,
+            dealer_card,
+            rank_counts,
+            dealer_hits_soft_17,
+            redouble_allowed,
+            double_down_rescue,
+            max_double_count,
+            max_split_hands,
+            double_after_split,
+            bonus_after_split,
+            peek_no_blackjack,
+            dealer_blackjack_original_bets_only,
+        )
+
+    action_value_by_action: dict[str, float] = {
+        "stand": split_state_ev_finite(
+            active_hand_tuple,
+            hand_index + 1,
+            (*finished_hand_tuple, (card_tuple, bet, doubled, double_count, False)),
+            split_count,
+            dealer_card,
+            rank_counts,
+            dealer_hits_soft_17,
+            redouble_allowed,
+            double_down_rescue,
+            max_double_count,
+            max_split_hands,
+            double_after_split,
+            bonus_after_split,
+            peek_no_blackjack,
+            dealer_blackjack_original_bets_only,
+        )
+    }
+    can_surrender = doubled and double_down_rescue and total <= 21
+    if can_surrender:
+        surrendered_hand = (card_tuple, bet, doubled, double_count, True)
+        action_value_by_action["surrender"] = split_state_ev_finite(
+            active_hand_tuple,
+            hand_index + 1,
+            (*finished_hand_tuple, surrendered_hand),
+            split_count,
+            dealer_card,
+            rank_counts,
+            dealer_hits_soft_17,
+            redouble_allowed,
+            double_down_rescue,
+            max_double_count,
+            max_split_hands,
+            double_after_split,
+            bonus_after_split,
+            peek_no_blackjack,
+            dealer_blackjack_original_bets_only,
+        )
+
+    if not doubled:
+        hit_value = 0.0
+        for rank, probability in _rank_probabilities(rank_counts):
+            next_counts = _remove_rank(rank_counts, rank)
+            next_hand = (tuple(sorted((*card_tuple, rank))), bet, False, double_count, False)
+            hit_value += probability * split_state_ev_finite(
+                _replace_hand(active_hand_tuple, hand_index, next_hand),
+                hand_index,
+                finished_hand_tuple,
+                split_count,
+                dealer_card,
+                next_counts,
+                dealer_hits_soft_17,
+                redouble_allowed,
+                double_down_rescue,
+                max_double_count,
+                max_split_hands,
+                double_after_split,
+                bonus_after_split,
+                peek_no_blackjack,
+                dealer_blackjack_original_bets_only,
+            )
+        action_value_by_action["hit"] = hit_value
+
+    can_double = double_after_split and (not doubled or (redouble_allowed and double_count < max_double_count))
+    if can_double:
+        double_value = 0.0
+        for rank, probability in _rank_probabilities(rank_counts):
+            next_counts = _remove_rank(rank_counts, rank)
+            next_hand = (tuple(sorted((*card_tuple, rank))), bet * 2, True, double_count + 1, False)
+            double_value += probability * split_state_ev_finite(
+                _replace_hand(active_hand_tuple, hand_index, next_hand),
+                hand_index,
+                finished_hand_tuple,
+                split_count,
+                dealer_card,
+                next_counts,
+                dealer_hits_soft_17,
+                redouble_allowed,
+                double_down_rescue,
+                max_double_count,
+                max_split_hands,
+                double_after_split,
+                bonus_after_split,
+                peek_no_blackjack,
+                dealer_blackjack_original_bets_only,
+            )
+        action_value_by_action["double"] = double_value
+
+    rank_list = list(card_tuple)
+    can_split = (
+        not doubled
+        and len(rank_list) == 2
+        and VALUE_BY_RANK[rank_list[0]] == VALUE_BY_RANK[rank_list[1]]
+        and split_count < max_split_hands - 1
+    )
+    if can_split:
+        first_rank, second_rank = rank_list
+        split_value = 0.0
+        for rank, probability in _rank_probabilities(rank_counts):
+            next_counts = _remove_rank(rank_counts, rank)
+            first_hand = (tuple(sorted((first_rank, rank))), bet, False, 0, False)
+            second_hand = ((second_rank,), bet, False, 0, False)
+            split_value += probability * split_state_ev_finite(
+                _insert_hand(_replace_hand(active_hand_tuple, hand_index, first_hand), hand_index + 1, second_hand),
+                hand_index,
+                finished_hand_tuple,
+                split_count + 1,
+                dealer_card,
+                next_counts,
+                dealer_hits_soft_17,
+                redouble_allowed,
+                double_down_rescue,
+                max_double_count,
+                max_split_hands,
+                double_after_split,
+                bonus_after_split,
+                peek_no_blackjack,
+                dealer_blackjack_original_bets_only,
+            )
+        action_value_by_action["split"] = split_value
+
+    return max(action_value_by_action.values())
+
+
+@cache
+def split_ev_finite(
+    card_tuple: tuple[str, str],
+    dealer_card: str,
+    bet: float,
+    split_count: int,
+    config: GameConfig,
+    rank_counts: tuple[int, ...],
+    peek_no_blackjack: bool,
+) -> float:
+    if not config.bonus_after_split:
+        return split_ev_finite_no_bonus(card_tuple, dealer_card, bet, split_count, config, rank_counts, peek_no_blackjack)
+    first_rank, second_rank = card_tuple
+    value = 0.0
+    for rank, probability in _rank_probabilities(rank_counts):
+        next_counts = _remove_rank(rank_counts, rank)
+        first_hand: SplitHandState = (tuple(sorted((first_rank, rank))), bet, False, 0, False)
+        second_hand: SplitHandState = ((second_rank,), bet, False, 0, False)
+        value += probability * split_state_ev_finite(
+            (first_hand, second_hand),
+            0,
+            (),
+            split_count + 1,
+            dealer_card,
+            next_counts,
+            config.dealer_hits_soft_17,
+            config.redouble_allowed,
+            config.double_down_rescue,
+            config.max_double_count,
+            config.max_split_hands,
+            config.double_after_split,
+            config.bonus_after_split,
+            peek_no_blackjack,
+            config.dealer_blackjack_original_bets_only,
+        )
+    return value
 
 
 @cache
@@ -225,20 +1154,20 @@ def best_action_for_state(
     peek_no_blackjack: bool = False,
     dealer_blackjack_original_bets_only: bool = True,
 ) -> tuple[str, float]:
-    config = GameConfig(
-        dealer_hits_soft_17=dealer_hits_soft_17,
-        redouble_allowed=redouble_allowed,
-        double_down_rescue=double_down_rescue,
-        initial_surrender_allowed=initial_surrender_allowed,
-        max_double_count=max_double_count,
-        dealer_blackjack_original_bets_only=dealer_blackjack_original_bets_only,
-    )
     card_list = list(card_tuple)
     total, _ = hand_value(card_list)
     if total >= 21:
-        return "stand", stand_ev(card_list, dealer_card, bet, doubled, config, peek_no_blackjack)
+        return "stand", _stand_ev(
+            card_list, dealer_card, bet, doubled,
+            dealer_hits_soft_17, dealer_blackjack_original_bets_only, peek_no_blackjack,
+        )
 
-    action_value_by_action = {"stand": stand_ev(card_list, dealer_card, bet, doubled, config, peek_no_blackjack)}
+    action_value_by_action = {
+        "stand": _stand_ev(
+            card_list, dealer_card, bet, doubled,
+            dealer_hits_soft_17, dealer_blackjack_original_bets_only, peek_no_blackjack,
+        )
+    }
     if can_surrender:
         if doubled:
             action_value_by_action["surrender"] = -(bet / 2)
@@ -281,7 +1210,10 @@ def best_action_for_state(
                     dealer_blackjack_original_bets_only,
                 )
             else:
-                stand_value = stand_ev(list(next_cards), dealer_card, next_bet, True, config, peek_no_blackjack)
+                stand_value = _stand_ev(
+                    list(next_cards), dealer_card, next_bet, True,
+                    dealer_hits_soft_17, dealer_blackjack_original_bets_only, peek_no_blackjack,
+                )
                 value = max(stand_value, -(next_bet / 2)) if double_down_rescue and hand_value(next_cards)[0] <= 21 else stand_value
             double_value += value / len(RANK_LIST)
         action_value_by_action["double"] = double_value
@@ -296,8 +1228,11 @@ def make_shoe(config: GameConfig, random_source: random.Random) -> list[Card]:
 
 
 def expose_card(card: CardLike, count_state: dict[str, float], count_system: CountSystem) -> None:
-    count_state["running_count"] += count_system.tags[card_rank(card)] - count_system.tag_offset
+    rank = card_rank(card)
+    count_state["running_count"] += count_system.tags[rank] - count_system.tag_offset
     count_state["cards_seen"] += 1
+    if count_state.get("track_composition", 0.0):
+        count_state[f"seen_{rank}"] = count_state.get(f"seen_{rank}", 0.0) + 1
 
 
 def draw_card(
@@ -329,6 +1264,23 @@ def true_count(count_state: dict[str, float], config: GameConfig) -> int:
     return math.trunc(value)
 
 
+def decision_context(count_state: dict[str, float], config: GameConfig) -> DecisionContext:
+    total_cards = config.deck_count * 48
+    visible_rank_counts = tuple(int(count_state.get(f"seen_{rank}", 0.0)) for rank in RANK_LIST)
+    rank_counts = tuple(config.deck_count * 4 - count for count in visible_rank_counts)
+    cards_remaining = sum(rank_counts)
+    shuffle_at_cards_dealt = int(total_cards * config.penetration)
+    cards_until_shuffle = max(shuffle_at_cards_dealt - int(count_state["cards_dealt"]), 0)
+    return DecisionContext(
+        rank_counts,
+        cards_remaining,
+        cards_until_shuffle,
+        true_count(count_state, config),
+        float(count_state["running_count"]),
+        float(count_state["cards_dealt"]) / total_cards,
+    )
+
+
 def bet_for_count(candidate: StrategyCandidate, current_true_count: int, config: GameConfig) -> int:
     """Resolve the ramp bet for a true count, clamped to the table limits.
 
@@ -344,6 +1296,23 @@ def bet_for_count(candidate: StrategyCandidate, current_true_count: int, config:
     return min(max(bet, config.min_bet), config.max_bet)
 
 
+def basic_pair_action(rank_list: list[str], dealer_value: int, can_split: bool) -> str | None:
+    if not can_split or len(rank_list) != 2 or VALUE_BY_RANK[rank_list[0]] != VALUE_BY_RANK[rank_list[1]]:
+        return None
+    pair = rank_list[0]
+    # Pair EV depends on the split limit. These defaults keep full-shoe play practical;
+    # exact finite split EV is used only when the configured cutoff allows it.
+    if pair in {"A", "8"}:
+        return "split"
+    if pair in {"2", "3", "7"} and dealer_value <= 7:
+        return "split"
+    if pair == "6" and dealer_value <= 6:
+        return "split"
+    if pair == "9" and dealer_value in {2, 3, 4, 5, 6, 8, 9}:
+        return "split"
+    return None
+
+
 def basic_action(
     card_list: list[CardLike],
     dealer_card: CardLike,
@@ -351,30 +1320,111 @@ def basic_action(
     can_double: bool,
     config: GameConfig,
     peek_no_blackjack: bool = False,
+    can_surrender: bool | None = None,
+    context: DecisionContext | None = None,
+    split_count: int = 0,
+    from_split: bool = False,
 ) -> str:
     rank_list = [card_rank(card) for card in card_list]
     dealer_value = VALUE_BY_RANK[card_rank(dealer_card)]
-    if can_split and len(rank_list) == 2 and VALUE_BY_RANK[rank_list[0]] == VALUE_BY_RANK[rank_list[1]]:
-        pair = rank_list[0]
-        # Pair EV is not separable from the split limit. These are conservative Spanish-21 defaults;
-        # count deviations can override every pair state.
-        if pair in {"A", "8"}:
-            return "split"
-        if pair in {"2", "3", "7"} and dealer_value <= 7:
-            return "split"
-        if pair == "6" and dealer_value <= 6:
-            return "split"
-        if pair == "9" and dealer_value in {2, 3, 4, 5, 6, 8, 9}:
-            return "split"
+    can_surrender = len(card_list) == 2 and config.initial_surrender_allowed if can_surrender is None else can_surrender
+    legal_action_set = legal_actions(
+        can_surrender=can_surrender,
+        can_split=can_split,
+        can_double=can_double,
+        doubled=False,
+    )
+    if config.basic_strategy_table_path:
+        table_action = load_basic_strategy_table(config.basic_strategy_table_path).action_for(
+            action_state_list(card_list, dealer_card, can_split, doubled=False),
+            legal_action_set,
+        )
+        if table_action is not None:
+            return table_action
+
+    use_finite_ev = (
+        context is not None
+        and config.strategy_ev_model == "finite"
+        and context.cards_remaining <= config.finite_ev_max_cards_remaining
+    )
+    if use_finite_ev:
+        assert context is not None
+        action, no_split_value = best_action_for_state_finite(
+            tuple(sorted(rank_list)), card_rank(dealer_card), 1.0, False, 0, can_double,
+            can_surrender,
+            config.dealer_hits_soft_17, config.redouble_allowed, config.double_down_rescue,
+            config.initial_surrender_allowed, config.max_double_count, peek_no_blackjack,
+            config.dealer_blackjack_original_bets_only, context.rank_counts, from_split, config.bonus_after_split,
+        )
+        is_pair = len(rank_list) == 2 and VALUE_BY_RANK[rank_list[0]] == VALUE_BY_RANK[rank_list[1]]
+        if can_split and is_pair:
+            if context.cards_remaining <= config.finite_split_max_cards_remaining:
+                split_value = split_ev_finite(
+                    (rank_list[0], rank_list[1]),
+                    card_rank(dealer_card),
+                    1.0,
+                    split_count,
+                    config,
+                    context.rank_counts,
+                    peek_no_blackjack,
+                )
+                if split_value > no_split_value:
+                    return "split"
+            elif basic_pair_action(rank_list, dealer_value, can_split) == "split":
+                return "split"
+        return action
+
+    pair_action = basic_pair_action(rank_list, dealer_value, can_split)
+    if pair_action is not None:
+        return pair_action
 
     action, _ = best_action_for_state(
         tuple(sorted(rank_list)), card_rank(dealer_card), 1.0, False, 0, can_double,
-        len(card_list) == 2 and config.initial_surrender_allowed,
+        can_surrender,
         config.dealer_hits_soft_17, config.redouble_allowed, config.double_down_rescue,
         config.initial_surrender_allowed, config.max_double_count, peek_no_blackjack,
         config.dealer_blackjack_original_bets_only,
     )
     return action
+
+
+def action_state_list(
+    card_list: list[CardLike],
+    dealer_card: CardLike,
+    can_split: bool,
+    doubled: bool,
+) -> list[str]:
+    total, is_soft = hand_value(card_list)
+    dealer_value = VALUE_BY_RANK[card_rank(dealer_card)]
+    state_key = f"{'soft' if is_soft else 'hard'}-{total}-vs-{dealer_value}"
+    state_list: list[str] = []
+    rank_list = [card_rank(card) for card in card_list]
+    if can_split and len(rank_list) == 2 and VALUE_BY_RANK[rank_list[0]] == VALUE_BY_RANK[rank_list[1]]:
+        state_list.append(f"pair-{rank_list[0]}-vs-{dealer_value}")
+    if doubled:
+        state_list.append(f"doubled-{state_key}")
+    if len(card_list) >= 3:
+        state_list.append(f"{len(card_list)}card-{state_key}")
+    state_list.append(state_key)
+    return state_list
+
+
+def legal_actions(
+    can_surrender: bool,
+    can_split: bool,
+    can_double: bool,
+    doubled: bool,
+) -> set[str]:
+    legal_action_set = {"stand"}
+    if not doubled:
+        legal_action_set.add("hit")
+    if can_surrender:
+        legal_action_set.add("surrender")
+    if can_split:
+        legal_action_set.add("split")
+    if can_double:
+        legal_action_set.add("double")
+    return legal_action_set
 
 
 def parse_index_key(key: str) -> tuple[str, str, str]:
@@ -406,33 +1456,12 @@ def indexed_action(
     can_double: bool,
     doubled: bool,
 ) -> str:
-    total, is_soft = hand_value(card_list)
-    dealer_value = VALUE_BY_RANK[card_rank(dealer_card)]
-    state_key = f"{'soft' if is_soft else 'hard'}-{total}-vs-{dealer_value}"
-    state_list: list[str] = []
-    rank_list = [card_rank(card) for card in card_list]
-    if can_split and len(rank_list) == 2 and VALUE_BY_RANK[rank_list[0]] == VALUE_BY_RANK[rank_list[1]]:
-        state_list.append(f"pair-{rank_list[0]}-vs-{dealer_value}")
-    if doubled:
-        state_list.append(f"doubled-{state_key}")
-    if len(card_list) >= 3:
-        state_list.append(f"{len(card_list)}card-{state_key}")
-    state_list.append(state_key)
-
-    legal_action_set = {"stand"}
-    if not doubled:
-        legal_action_set.add("hit")
-    if can_surrender:
-        legal_action_set.add("surrender")
-    if can_split:
-        legal_action_set.add("split")
-    if can_double:
-        legal_action_set.add("double")
+    state_list = action_state_list(card_list, dealer_card, can_split, doubled)
+    legal_action_set = legal_actions(can_surrender, can_split, can_double, doubled)
 
     for state in state_list:
         matched_rule_list: list[tuple[int, str, str]] = []
-        for key, threshold in candidate.index_by_key.items():
-            rule_state, action, direction = parse_index_key(key)
+        for rule_state, action, direction, threshold in candidate.index_rule_list:
             if rule_state != state or action not in legal_action_set:
                 continue
             if doubled and not state.startswith("doubled-") and action in {"double", "surrender"}:
@@ -462,15 +1491,37 @@ def action_after_double(
     dealer_card: CardLike,
     config: GameConfig,
     peek_no_blackjack: bool = False,
+    context: DecisionContext | None = None,
 ) -> str:
-    action, _ = best_action_for_state(
-        tuple(sorted(card_rank(card) for card in hand.card_list)), card_rank(dealer_card), hand.bet,
-        True, hand.double_count, hand.double_count < config.max_double_count,
-        config.double_down_rescue and hand_value(hand.card_list)[0] <= 21,
-        config.dealer_hits_soft_17, config.redouble_allowed, config.double_down_rescue,
-        config.initial_surrender_allowed, config.max_double_count, peek_no_blackjack,
-        config.dealer_blackjack_original_bets_only,
-    )
+    can_surrender = config.double_down_rescue and hand_value(hand.card_list)[0] <= 21
+    can_double = hand.double_count < config.max_double_count
+    if config.basic_strategy_table_path:
+        table_action = load_basic_strategy_table(config.basic_strategy_table_path).action_for(
+            action_state_list(hand.card_list, dealer_card, can_split=False, doubled=True),
+            legal_actions(can_surrender, can_split=False, can_double=can_double, doubled=True),
+        )
+        if table_action is not None:
+            return table_action
+    card_tuple = tuple(sorted(card_rank(card) for card in hand.card_list))
+    if (
+        context is not None
+        and config.strategy_ev_model == "finite"
+        and context.cards_remaining <= config.finite_ev_max_cards_remaining
+    ):
+        action, _ = best_action_for_state_finite(
+            card_tuple, card_rank(dealer_card), hand.bet, True, hand.double_count, can_double, can_surrender,
+            config.dealer_hits_soft_17, config.redouble_allowed, config.double_down_rescue,
+            config.initial_surrender_allowed, config.max_double_count, peek_no_blackjack,
+            config.dealer_blackjack_original_bets_only, context.rank_counts,
+        )
+    else:
+        action, _ = best_action_for_state(
+            card_tuple, card_rank(dealer_card), hand.bet,
+            True, hand.double_count, can_double, can_surrender,
+            config.dealer_hits_soft_17, config.redouble_allowed, config.double_down_rescue,
+            config.initial_surrender_allowed, config.max_double_count, peek_no_blackjack,
+            config.dealer_blackjack_original_bets_only,
+        )
     return action
 
 
@@ -516,16 +1567,19 @@ def play_hand(
             if available_bankroll is not None:
                 can_split = can_split and committed_wager + active_hand.bet <= available_bankroll
                 can_double = can_double and committed_wager + active_hand.bet <= available_bankroll
+            context = decision_context(count_state, config) if config.strategy_ev_model == "finite" else None
             if active_hand.doubled:
-                base_action = action_after_double(active_hand, dealer_card, config, peek_no_blackjack)
+                base_action = action_after_double(active_hand, dealer_card, config, peek_no_blackjack, context)
             else:
                 base_action = basic_action(
-                    active_hand.card_list, dealer_card, can_split, can_double, config, peek_no_blackjack
+                    active_hand.card_list, dealer_card, can_split, can_double, config, peek_no_blackjack,
+                    can_surrender, context, split_count, active_hand.from_split,
                 )
             action = base_action
             if candidate is not None:
                 action = indexed_action(
-                    base_action, active_hand.card_list, dealer_card, true_count(count_state, config),
+                    base_action, active_hand.card_list, dealer_card,
+                    context.true_count if context is not None else true_count(count_state, config),
                     candidate, can_surrender, can_split, can_double, active_hand.doubled,
                 )
             if forced_action_pending:
@@ -640,7 +1694,16 @@ def fresh_shoe(
 ) -> tuple[list[Card], dict[str, float]]:
     """Build a shuffled shoe and its zeroed count state, burning hidden cards."""
     shoe_list = make_shoe(config, random_source)
-    count_state = {"running_count": 0.0, "cards_seen": 0.0, "cards_dealt": 0.0}
+    track_composition = 1.0 if config.strategy_ev_model == "finite" else 0.0
+    count_state = {
+        "running_count": 0.0,
+        "cards_seen": 0.0,
+        "cards_dealt": 0.0,
+        "track_composition": track_composition,
+    }
+    if track_composition:
+        for rank in RANK_LIST:
+            count_state[f"seen_{rank}"] = 0.0
     for _ in range(config.burn_card_count):
         draw_card(shoe_list, count_state, count_system, visible=config.burn_cards_visible)
     return shoe_list, count_state

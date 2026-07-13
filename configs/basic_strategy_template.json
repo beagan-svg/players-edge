@@ -1,0 +1,10 @@
+{
+  "name": "basic-strategy-template",
+  "source": "Template for an audited Spanish 21 basic-strategy table. Replace these sample rules with verified table data before production use.",
+  "rules": {
+    "hard-16-vs-10": "surrender",
+    "hard-16-vs-11": "surrender",
+    "pair-A-vs-10": "split",
+    "pair-A-vs-11": "split"
+  }
+}

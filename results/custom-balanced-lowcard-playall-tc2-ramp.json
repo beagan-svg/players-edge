@@ -1,0 +1,43 @@
+{
+  "candidate": {
+    "bet_by_true_count": [
+      [
+        -99,
+        5
+      ],
+      [
+        2,
+        10
+      ],
+      [
+        3,
+        20
+      ]
+    ],
+    "index_by_key": {
+      "hard-16-vs-10:hit:lt": 0,
+      "hard-16-vs-10:surrender:ge": 0,
+      "hard-16-vs-11:hit:lt": 0,
+      "hard-16-vs-11:surrender:ge": 0
+    },
+    "insurance_true_count": null,
+    "name": "balanced-lowcard-playall-tc2-ramp"
+  },
+  "count_system": {
+    "name": "balanced-lowcard-count",
+    "tags": {
+      "2": 1,
+      "3": 1,
+      "4": 1,
+      "5": 1,
+      "6": 1,
+      "7": 0,
+      "8": 0,
+      "9": 0,
+      "A": -2,
+      "J": -1,
+      "K": -1,
+      "Q": -1
+    }
+  }
+}
